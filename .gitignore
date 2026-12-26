@@ -52,6 +52,8 @@ packages
 packages/*
 contrib/adhoc
 contrib/adhoc/*
+/lzsa
+/tmp/
 docs/*
 !docs/7800basic_guide.md
 !docs/7800basic_guide.css
