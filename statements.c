@@ -44,6 +44,9 @@ FILE *stderrfilepointer = NULL;
 int passes;
 
 char redefined_variables[80000][100];
+unsigned char redefkind[80000];	// REDEF_DIM or REDEF_CONST, for the build report
+char gfxreport[256][100];	// graphics block lines, for the build report
+int numgfxreport = 0;
 
 char includespath[500];
 char incbasepath[500];
@@ -54,6 +57,7 @@ char forvar[50][50];
 char forlabel[50][50];
 char forstep[50][50];
 char forend[50][50];
+int forline[50];
 char fixpoint44[2][500][50];
 char fixpoint88[2][500][50];
 char multtablename[100][100];
@@ -2590,15 +2594,13 @@ void plotmap (char **statement)
 	printf ("%s\n", statement[10]);
 	printf ("    jsr mul16\n");
 	printf (".calledfunction_mul16 = 1\n");	
-	printf ("    ;result is in A, temp1 contains overflow\n");
-	printf ("    sta temp2\n");
-
+	printf ("    ;result is in A (low byte) and temp1 (high byte)\n");
 	printf ("    clc\n");
-	printf ("    lda #<%s\n", statement[2]);
-	printf ("    adc temp1\n");
+	printf ("    adc #<%s\n", statement[2]);
+	printf ("    ldx temp1\n");
 	printf ("    sta temp1\n");
-	printf ("    lda #>%s\n", statement[2]);
-	printf ("    adc temp2\n");
+	printf ("    txa\n");
+	printf ("    adc #>%s\n", statement[2]);
 	printf ("    sta temp2\n");
 
 	printf ("skipmapyadjust%d\n", templabel);
@@ -2725,6 +2727,8 @@ void domemset (char **statement)
 	if (statement[4][0] != '\'')
 	{
 	    val = lookupcharacter (statement[3][1]);
+	    if (val < 0)
+		prerror ("memset character '%c' is missing from alphachars", statement[3][1]);
 	    count = strictatoi (statement[4]);
 	    if (doublewide == 1)
 		val = val * 2;
@@ -2732,6 +2736,8 @@ void domemset (char **statement)
 	else
 	{
 	    val = lookupcharacter (' ');
+	    if (val < 0)
+		prerror ("memset character ' ' is missing from alphachars");
 	    count = strictatoi (statement[5]);
 	    if (doublewide == 1)
 		val = val * 2;
@@ -4986,6 +4992,115 @@ void add_inline (char *myinclude)
     }
 }
 
+void init_report (void)
+{
+    // the build report's records are rebuilt on every pass
+    memset (redefkind, 0, sizeof (redefkind));
+    numgfxreport = 0;
+}
+
+int isgraphicinfo (char *name)
+{
+    // the incgraphic facts in the variable defines: NAME_width, _mode, _colorN ...
+    char *u = strrchr (name, '_');
+    if (u == NULL)
+	return 0;
+    if ((!strcmp (u, "_width")) || (!strcmp (u, "_twoscompliment")) || (!strcmp (u, "_mode")))
+	return 1;
+    if ((!strncmp (u, "_color", 6)) && (u[6] >= '0') && (u[6] <= '9'))
+	return 1;
+    return 0;
+}
+
+void write_report (char *basicname, char *version)
+{
+    // writes NAME.bas.report.txt with what the compiler knows: the ROM format, the features
+    // turned on, constants and variables. 7800filter adds the space left after assembly.
+    FILE *report;
+    char reportname[300];
+    char entry[100];
+    char *p;
+    int i, k;
+
+    if ((basicname == NULL) || (basicname[0] == 0))
+	return;
+    snprintf (reportname, 300, "%s.report.txt", basicname);
+    report = fopen (reportname, "w");
+    if (report == NULL)
+    {
+	prwarn ("couldn't write the build report '%s'", reportname);
+	return;
+    }
+    fprintf (report, "7800basic build report: %s\n", basicname);
+    fprintf (report, "compiler: %s\n", version);
+
+    fprintf (report, "\n[rom]\n");
+    if (romsize)
+	fprintf (report, "romsize: %dk\n", romsize);
+    else
+	fprintf (report, "romsize: 32k (the default)\n");
+    if (bankcount)
+    {
+	fprintf (report, "banks: %d of 16K; bank %d (the last) is always present", bankcount, bankcount);
+	if (romat4k)
+	    fprintf (report, ", and bank 1 at $4000");
+	fprintf (report, "\n");
+    }
+    fprintf (report, "banksets: %s\n", banksetrom ? "yes" : "no");
+    k = 0;
+    for (i = 0; i < numredefvars; i++)
+    {
+	if (!strncmp (redefined_variables[i], "BANKRAM = ", 10))
+	    k = 2;
+	else if ((!strncmp (redefined_variables[i], "SGRAM = ", 8)) && (k == 0))
+	    k = 1;
+    }
+    fprintf (report, "cart ram: %s\n", (k == 2) ? "2 banks of 16K at $4000 (loadrambank)" :
+	     (k == 1) ? "16K at $4000" : "none");
+    for (i = 0; i < numgfxreport; i++)
+	fprintf (report, "%s\n", gfxreport[i]);
+
+    fprintf (report, "\n[features]\n");
+    for (i = 0; i < numredefvars; i++)
+    {
+	if (redefkind[i])
+	    continue;
+	strncpy (entry, redefined_variables[i], 99);
+	entry[99] = 0;
+	p = strchr (entry, ' ');
+	if (p == NULL)
+	    continue;
+	*p = 0;
+	if (isgraphicinfo (entry) || (!strncmp (entry, "included.", 9)))
+	    continue;
+	fprintf (report, "%s\n", trimmed (redefined_variables[i]));
+    }
+
+    fprintf (report, "\n[constants]\n");
+    for (i = 0; i < numredefvars; i++)
+	if (redefkind[i] == REDEF_CONST)
+	    fprintf (report, "%s\n", trimmed (redefined_variables[i]));
+
+    fprintf (report, "\n[variables]\n");
+    for (i = 0; i < numredefvars; i++)
+	if (redefkind[i] == REDEF_DIM)
+	    fprintf (report, "%s\n", trimmed (redefined_variables[i]));
+
+    fclose (report);
+}
+
+char *trimmed (char *text)
+{
+    // text without trailing white space or line ending, in a static buffer
+    static char buffer[100];
+    int i;
+    strncpy (buffer, text, 99);
+    buffer[99] = 0;
+    for (i = strlen (buffer) - 1; (i >= 0) && ((buffer[i] == ' ') || (buffer[i] == '\t') || (buffer[i] == '\r') || (buffer[i] == '\n')); i--)
+	buffer[i] = 0;
+    return buffer;
+}
+
 void init_includes (char *path)
 {
     if (path)
@@ -5315,6 +5430,15 @@ void barf_graphic_file (void)
 		     currentbank + 1, currentplain,
 		     (256 - graphicsdatawidth[currentplain]) * zoneheight,
 		     (256 - graphicsdatawidth[currentplain]), zoneheight);
+	    if (numgfxreport < 256)
+	    {
+		if (bankcount == 0)
+		    snprintf (gfxreport[numgfxreport++], 100, "GFX block %d: %d bytes left",
+			      currentplain, (256 - graphicsdatawidth[currentplain]) * zoneheight);
+		else
+		    snprintf (gfxreport[numgfxreport++], 100, "bank %d GFX block %d: %d bytes left",
+			      currentbank + 1, currentplain, (256 - graphicsdatawidth[currentplain]) * zoneheight);
+	    }
 
 	    if (dumpgraphics)
 		fclose (dumpgraphics_fileout);
@@ -5593,12 +5717,40 @@ int getindex (char *mystatement, char *myindex, int *indirectflag)
     return index;
 }
 
+int factorable (int value)
+{
+    // check that mul() can build value from the factors it knows
+    while (value > 1)
+    {
+	if (!(value % 13))
+	    value /= 13;
+	else if (!(value % 11))
+	    value /= 11;
+	else if (!(value % 9))
+	    value /= 9;
+	else if (!(value % 7))
+	    value /= 7;
+	else if (!(value % 5))
+	    value /= 5;
+	else if (!(value % 3))
+	    value /= 3;
+	else if (!(value % 2))
+	    value /= 2;
+	else
+	    break;
+    }
+    return (value == 1);
+}
+
 int checkmul (int value)
 {
     // check to see if value can be optimized to save cycles
 
+    if (value == 0)
+	return 1;		// mul() just loads 0
+
     if (!(value % 2))
-	return 1;		// still faster than sub
+	return factorable (value);	// still faster than sub, if mul() can build it
 
     if (value < 14)
 	return 1;		// always optimize these
@@ -5633,6 +5785,8 @@ int checkmul (int value)
 int checkdiv (int value)
 {
     // check to see if value is a power of two - if not, run standard div routine
+    if (value == 0)
+	prerror ("division by zero");
     while (value != 1)
     {
 	if (value % 2)
@@ -5657,6 +5811,11 @@ void mul (char **statement, int bits)
     {
 	printf ("  ldx #0\n");
 	printf ("  stx temp1\n");
+    }
+    if (multiplicand == 0)
+    {
+	printf ("  lda #0\n");
+	return;
     }
     while (multiplicand != 1)
     {
@@ -5877,7 +6036,7 @@ void mul (char **statement, int bits)
 	    printf ("  ldy #%d\n", multiplicand);
 	    printf ("  jsr mul%d\n", bits);
 	    prwarn ("there seems to be a problem. your code may not run properly. please report seeing this message.");
-
+	    break;
 	}
     }
 }
@@ -5885,10 +6044,15 @@ void mul (char **statement, int bits)
 void divd (char **statement, int bits)
 {
     int divisor = strictatoi (statement[6]);
+    if (divisor == 0)
+	prerror ("division by zero");
     if (bits == 16)
     {
-	printf ("  ldx #0\n");
-	printf ("  stx temp1\n");
+	// the remainder is the bits that get shifted out, so keep them first
+	printf ("  tax\n");
+	printf ("  and #%d\n", divisor - 1);
+	printf ("  sta temp1\n");
+	printf ("  txa\n");
     }
     while (divisor != 1)
     {
@@ -5896,14 +6060,13 @@ void divd (char **statement, int bits)
 	{
 	    divisor /= 2;
 	    printf ("  lsr\n");
-	    if (bits == 16)
-		printf ("  rol temp1\n");	// I am not sure if this is actually correct
 	}
 	else
 	{
 	    printf ("  ldy #%d\n", divisor);
 	    printf ("  jsr div%d\n", bits);
 	    prwarn ("there seems to be a problem. your code may not run properly. please report seeing this message.");
+	    break;
 	}
     }
 
@@ -6148,6 +6311,7 @@ void sdata (char **statement)
     char data[SIZEOFSTATEMENT];
     int i;
     removeCR (statement[4]);
+    redefkind[numredefvars] = REDEF_DIM;
     sprintf (redefined_variables[numredefvars++], "%s = %s", statement[2], statement[4]);
     printf ("  lda #<%s_begin\n", statement[2]);
     printf ("  sta %s\n", statement[4]);
@@ -8095,6 +8259,7 @@ void dofor (char **statement)
 
     forvar[numfors][0] = '\0';
     strcpy (forvar[numfors], statement[2]);
+    forline[numfors] = line;
 
     forstep[numfors][0] = '\0';
 
@@ -8193,10 +8358,17 @@ void next (char **statement)
 
 	}
 	printf ("  sta %s\n", forvar[numfors]);
+	if (!immed)
+	{
+	    // a variable step: its sign picks the test. ldx would spoil the compare's flags,
+	    // so the sign is tested first, and each direction does its own compare.
+	    printf ("  ldx %s\n", forstep[numfors]);
+	    printf ("  bmi .%s_down\n", forlabel[numfors]);
+	}
 	printf ("  cmp ");
 	immedend = printimmed (forend[numfors]);
-	// add 1 to immediate compare for increasing loops
-	if (immedend && !(strictatoi (forstep[numfors]) & 128))
+	// add 1 to immediate compare for increasing loops (a variable step is checked below)
+	if (immedend && immed && !(strictatoi (forstep[numfors]) & 128))
 	    strcat (forend[numfors], "+1");
 	printf ("%s\n", forend[numfors]);
 	// if step number is 1 to 127 then add 1 and use bcc, otherwise bcs
@@ -8206,12 +8378,15 @@ void next (char **statement)
 	// programmer's job to make sure the end value doesn't overflow
 	if (!immed)
 	{
-	    printf ("  ldx %s\n", forstep[numfors]);
-	    printf ("  bmi .%sbcs\n", statement[0]);
-	    bcc (forlabel[numfors]);
-	    printf ("  clc\n");
-	    printf (".%sbcs\n", statement[0]);
-	    bcs (forlabel[numfors]);
+	    bcc (forlabel[numfors]);	// positive step: loop while var <= end
+	    beq (forlabel[numfors]);
+	    printf ("  bcs .%s_done\n", forlabel[numfors]);
+	    printf (".%s_down\n", forlabel[numfors]);
+	    printf ("  cmp ");
+	    printimmed (forend[numfors]);
+	    printf ("%s\n", forend[numfors]);
+	    bcs (forlabel[numfors]);	// negative step: loop while var >= end
+	    printf (".%s_done\n", forlabel[numfors]);
 	}
 	else if (strictatoi (forstep[numfors]) & 128)
 	    bcs (forlabel[numfors]);
@@ -8363,13 +8538,14 @@ void dim (char **statement)
 	strcat (redefined_variables[numredefvars], statement[i++]);
 	strcat (redefined_variables[numredefvars], " ");
     }
-    numredefvars++;
+    redefkind[numredefvars++] = REDEF_DIM;
 }
 
 void doconst (char **statement)
 {
     // basically the same as dim, except we keep a queue of variable names that are constant
     int i = 2;
+    redefkind[numredefvars] = REDEF_CONST;
     redefined_variables[numredefvars][0] = '\0';
     while ((statement[i][0] != '\0') && (statement[i][0] != ':'))
     {
@@ -8420,10 +8596,7 @@ void doreturn (char **statement)
 	if (index & 1)
 	    loadindex (&getindex0[0], indirectflag);
 
-	if (!bankedreturn)
-	    printf ("  ldy ");
-	else
-	    printf ("  lda ");
+	printf ("  lda ");
 	printindex (statement[2], index & 1, indirectflag);
     }
 
@@ -8440,26 +8613,11 @@ void doreturn (char **statement)
 
     if (bankcount > 0)		// check if we need a regular or bank switched return...
     {
-	printf ("  tsx\n");
-	// peek at the high address on the stack...
-	printf ("  lda $102,x\n");
-
-	// if it's 0 it must be a bank location rather than an actual address
-	printf ("  beq bankswitchret%d\n", ++templabel);	//if it's 0, it's not an address
-	if (statement[2][0] && (statement[2][0] != ' '))
-	    printf ("  tya\n");
-	printf ("  rts\n");
-
-	// if it's non-0 it must be a plain address
-	printf ("bankswitchret%d\n", templabel);
-	if (statement[2][0] && (statement[2][0] != ' '))
-	    printf ("  tya\n");
+	// BS_return looks at the stack, and just does an rts if the gosub pushed no bank
 	printf ("  jmp BS_return\n");
 	return;
     }
 
-    if (statement[2][0] && (statement[2][0] != ' ') && (statement[2][0] != ':'))
-	printf ("  tya\n");
     printf ("  rts\n");
 }
 
@@ -8590,6 +8748,298 @@ void incbin (char **statement)
 }
 
 
+// ---- if conditions with && and || ------------------------------------------
+// A condition with && or || is parsed into a tree (|| binds loosest, then &&,
+// then !, and parentheses group), and compiled as short-circuit jumps: every
+// atomic condition becomes a simple "if condition then label" for doif, which
+// branches when the condition is true. Its negation (to branch when false) is
+// the inverted comparison, or a toggled "!".
+
+#define BOOL_ATOM 0
+#define BOOL_AND  1
+#define BOOL_OR   2
+#define MAXBOOLNODES 200
+#define MAXBOOLCHILDREN 64
+
+struct boolnode
+{
+    int type;
+    int first, last;		// atom: its tokens in the condition
+    int negate;			// atom: compile its negation
+    int nchild;
+    int child[MAXBOOLCHILDREN];
+};
+
+static struct boolnode boolnodes[MAXBOOLNODES];
+static int numboolnodes;
+static char **booltokens;	// the condition: the tokens between "if" and "then"
+static int numbooltokens;
+static int boollabels = 0;
+
+int hasbooleans (char **statement)
+{
+    // 1 if the condition of the if in statement[1] has && or ||
+    int i;
+    for (i = 2; (i < STATEMENTCOUNT) && statement[i][0] && strncmp (statement[i], "then", 4); i++)
+	if ((!strcmp (statement[i], "&&")) || (!strcmp (statement[i], "||")))
+	    return 1;
+    return 0;
+}
+
+static int newboolnode (int type)
+{
+    if (numboolnodes == MAXBOOLNODES)
+	prerror ("if condition is too complex");
+    boolnodes[numboolnodes].type = type;
+    boolnodes[numboolnodes].negate = 0;
+    boolnodes[numboolnodes].nchild = 0;
+    return numboolnodes++;
+}
+
+static void addboolchild (int n, int c)
+{
+    if (boolnodes[n].nchild == MAXBOOLCHILDREN)
+	prerror ("if condition is too complex");
+    boolnodes[n].child[boolnodes[n].nchild++] = c;
+}
+
+static int booltoken (int pos, char *text)
+{
+    return (pos < numbooltokens) && (!strcmp (booltokens[pos], text));
+}
+
+static int parsebool_or (int *pos);
+
+static int parsebool_factor (int *pos)
+{
+    int n, depth, m;
+
+    // !( condition ): a negated group
+    if (booltoken (*pos, "!") && booltoken (*pos + 1, "("))
+    {
+	(*pos)++;
+	n = parsebool_factor (pos);
+	negatebool (n);
+	return n;
+    }
+    // ( condition ): a group, if the parentheses enclose a whole condition. otherwise
+    // they're part of an expression in a comparison, such as (a+1) > b
+    if (booltoken (*pos, "("))
+    {
+	for (depth = 0, m = *pos; m < numbooltokens; m++)
+	{
+	    if (!strcmp (booltokens[m], "("))
+		depth++;
+	    else if ((!strcmp (booltokens[m], ")")) && (--depth == 0))
+		break;
+	}
+	if (m == numbooltokens)
+	    prerror ("unbalanced parentheses in if condition");
+	if ((m + 1 == numbooltokens) || booltoken (m + 1, "&&") || booltoken (m + 1, "||") || booltoken (m + 1, ")"))
+	{
+	    (*pos)++;
+	    n = parsebool_or (pos);
+	    if (!booltoken (*pos, ")"))
+		prerror ("unbalanced parentheses in if condition");
+	    (*pos)++;
+	    return n;
+	}
+    }
+    // an atomic condition: everything up to the next && or || outside parentheses
+    n = newboolnode (BOOL_ATOM);
+    boolnodes[n].first = *pos;
+    for (depth = 0; *pos < numbooltokens; (*pos)++)
+    {
+	if (!strcmp (booltokens[*pos], "("))
+	    depth++;
+	else if (!strcmp (booltokens[*pos], ")"))
+	{
+	    if (depth == 0)
+		break;
+	    depth--;
+	}
+	else if ((depth == 0) && (booltoken (*pos, "&&") || booltoken (*pos, "||")))
+	    break;
+    }
+    boolnodes[n].last = *pos - 1;
+    if (boolnodes[n].last < boolnodes[n].first)
+	prerror ("missing condition next to && or || in if statement");
+    return n;
+}
+
+static int parsebool_and (int *pos)
+{
+    int n, c = parsebool_factor (pos);
+    if (!booltoken (*pos, "&&"))
+	return c;
+    n = newboolnode (BOOL_AND);
+    addboolchild (n, c);
+    while (booltoken (*pos, "&&"))
+    {
+	(*pos)++;
+	addboolchild (n, parsebool_factor (pos));
+    }
+    return n;
+}
+
+static int parsebool_or (int *pos)
+{
+    int n, c = parsebool_and (pos);
+    if (!booltoken (*pos, "||"))
+	return c;
+    n = newboolnode (BOOL_OR);
+    addboolchild (n, c);
+    while (booltoken (*pos, "||"))
+    {
+	(*pos)++;
+	addboolchild (n, parsebool_and (pos));
+    }
+    return n;
+}
+
+void negatebool (int n)
+{
+    // De Morgan: !(a && b) is !a || !b, and !(a || b) is !a && !b
+    int i;
+    if (boolnodes[n].type == BOOL_ATOM)
+	boolnodes[n].negate ^= 1;
+    else
+    {
+	boolnodes[n].type = (boolnodes[n].type == BOOL_AND) ? BOOL_OR : BOOL_AND;
+	for (i = 0; i < boolnodes[n].nchild; i++)
+	    negatebool (boolnodes[n].child[i]);
+    }
+}
+
+static char **newstatementarray (void)
+{
+    int i;
+    char **s = (char **) malloc (sizeof (char *) * STATEMENTCOUNT);
+    for (i = 0; i < STATEMENTCOUNT; i++)
+    {
+	s[i] = (char *) malloc (SIZEOFSTATEMENT + 1);
+	memset (s[i], 0, SIZEOFSTATEMENT + 1);
+    }
+    return s;
+}
+
+static void boolatom (int n, int negate, char *label)
+{
+    // compiles "if <atom, or its negation> then label"
+    static const char *ops[] = { "=", "<>", "<>", "=", "<", ">=", ">=", "<", ">", "<=", "<=", ">", NULL };
+    char **s = newstatementarray ();
+    int i, j = 2, depth = 0, op = -1, k;
+
+    if (negate)
+    {
+	for (i = boolnodes[n].first; i <= boolnodes[n].last; i++)
+	{
+	    if (!strcmp (booltokens[i], "("))
+		depth++;
+	    else if (!strcmp (booltokens[i], ")"))
+		depth--;
+	    else if (depth == 0)
+		for (k = 0; ops[k]; k += 2)
+		    if (!strcmp (booltokens[i], ops[k]))
+			op = i;
+	}
+    }
+    strcpy (s[1], "if");
+    for (i = boolnodes[n].first; i <= boolnodes[n].last; i++)
+    {
+	if (negate && (op < 0) && (i == boolnodes[n].first))
+	{
+	    // no comparison: toggle the "!"
+	    if (!strcmp (booltokens[i], "!"))
+		continue;
+	    if ((booltokens[i][0] == '!') && booltokens[i][1])
+	    {
+		strncpy (s[j++], booltokens[i] + 1, SIZEOFSTATEMENT);
+		continue;
+	    }
+	    strcpy (s[j++], "!");
+	}
+	if (i == op)
+	{
+	    for (k = 0; strcmp (booltokens[i], ops[k]); k += 2)
+		;
+	    strcpy (s[j++], ops[k + 1]);	// the inverted comparison
+	    continue;
+	}
+	strncpy (s[j++], booltokens[i], SIZEOFSTATEMENT);
+    }
+    strcpy (s[j++], "then");
+    strncpy (s[j++], label, SIZEOFSTATEMENT);
+    keywords (s);
+    freemem (s);
+}
+
+static void boolgen (int n, char *label, int sense)
+{
+    // jumps to label if the condition n is "sense" (true or false), else falls through
+    char other[30];
+    int i, last = boolnodes[n].nchild - 1;
+
+    if (boolnodes[n].type == BOOL_ATOM)
+    {
+	boolatom (n, boolnodes[n].negate ^ !sense, label);
+	return;
+    }
+    if ((boolnodes[n].type == BOOL_AND) == (sense == 1))
+    {
+	// all of them must be true (AND, sense true) or false (OR, sense false):
+	// skip past as soon as one isn't
+	sprintf (other, "condbool%d", boollabels++);
+	for (i = 0; i < last; i++)
+	    boolgen (boolnodes[n].child[i], other, !sense);
+	boolgen (boolnodes[n].child[last], label, sense);
+	printf (".%s\n", other);
+    }
+    else
+    {
+	// any of them will do
+	for (i = 0; i <= last; i++)
+	    boolgen (boolnodes[n].child[i], label, sense);
+    }
+}
+
+void doboolif (char **statement)
+{
+    // compiles an if statement whose condition has && and/or ||
+    char skip[30];
+    char **body;
+    int i, t, pos = 0, root;
+
+    for (t = 2; (t < STATEMENTCOUNT) && strncmp (statement[t], "then", 4); t++)
+	;
+    if (t == STATEMENTCOUNT)
+	prerror ("if statement without then");
+    checkindexexpressions (statement, 2);
+
+    booltokens = statement + 2;
+    numbooltokens = t - 2;
+    numboolnodes = 0;
+    root = parsebool_or (&pos);
+    if (pos != numbooltokens)
+	prerror ("can't make sense of the if condition (unbalanced parentheses?)");
+
+    if (!islabel (statement))
+    {
+	// "then label": jump there when the condition is true
+	boolgen (root, statement[t + 1], 1);
+	return;
+    }
+    // "then statements": skip them when the condition is false
+    sprintf (skip, "condbool%d", boollabels++);
+    boolgen (root, skip, 0);
+    body = newstatementarray ();
+    for (i = t; i < STATEMENTCOUNT; i++)
+	strncpy (body[i - t], statement[i], SIZEOFSTATEMENT);
+    keywords (body);		// body[0] is "then", which keywords makes a unique label
+    freemem (body);
+    printf (".%s\n", skip);
+}
+
 void doif (char **statement)
 {
     int index = 0;
@@ -8609,6 +9059,13 @@ void doif (char **statement)
     char **dealloccstatement;	//for deallocation
 
     strcpy (Aregcopy, "index-invalid");
+
+    for (i = 2; i < STATEMENTCOUNT; ++i)
+	if (!strncmp (statement[i], "then\0", 5))
+	    break;
+    if (i == STATEMENTCOUNT)
+	prerror ("if statement without then");
+    checkindexexpressions (statement, 2);
 
     cstatement = (char **) malloc (sizeof (char *) * STATEMENTCOUNT);
     for (k = 0; k < STATEMENTCOUNT; ++k)
@@ -9817,6 +10274,25 @@ void dec (char **cstatement)	// "dec" is variation of "let" that uses decimal mo
     decimal = 0;
 }
 
+void checkindexexpressions (char **statement, int first)
+{
+    // array indexes must be a constant or a variable. the preprocessor splits "buf[x+1]"
+    // into "buf[x" "+" "1]", which would otherwise be miscompiled.
+    int i;
+    char *open;
+    for (i = first; (i < STATEMENTCOUNT) && statement[i][0]; i++)
+    {
+	if ((statement[i][0] == ':') || (!strncmp (statement[i], "rem\0", 4)))
+	    break;
+	if ((statement[i][0] == '\'') || (statement[i][0] == '"'))
+	    continue;
+	open = strchr (statement[i], '[');
+	if ((open != NULL) && (strchr (open, ']') == NULL))
+	    prerror ("array index in '%s...' is an expression: put the index in a variable first",
+		     statement[i]);
+    }
+}
+
 void let (char **cstatement)
 {
     int i, j = 0, bit = 0, k;
@@ -9841,6 +10317,8 @@ void let (char **cstatement)
     int numrpn = 0;
     char **atomic_statement;	// singular statements to recurse back to here
     char tempstatement1[SIZEOFSTATEMENT], tempstatement2[SIZEOFSTATEMENT];
+
+    checkindexexpressions (cstatement, 1);
 
     strcpy (Aregcopy, "index-invalid");
 
@@ -10196,14 +10674,7 @@ void let (char **cstatement)
 	    removeCR (statement[6]);
 	    printf ("  sed\n");
 	    printf ("  clc\n");
-	    for (i = 5; i >= 0; i--)
-	    {
-		if (statement[6][i] != '\0')
-		    score[j] = number (statement[6][i]);
-		score[j] = number (statement[6][i]);
-		if ((score[j] < 10) && (score[j] >= 0))
-		    j++;
-	    }
+	    scoredigits (statement[6], score);
 	    if (score[0] | score[1])
 	    {
 		printf ("  lda score%c+2\n", scorei);
@@ -10239,14 +10710,7 @@ void let (char **cstatement)
 	    removeCR (statement[6]);
 	    printf ("  sed\n");
 	    printf ("  sec\n");
-	    for (i = 5; i >= 0; i--)
-	    {
-		if (statement[6][i] != '\0')
-		    score[j] = number (statement[6][i]);
-		score[j] = number (statement[6][i]);
-		if ((score[j] < 10) && (score[j] >= 0))
-		    j++;
-	    }
+	    scoredigits (statement[6], score);
 	    printf ("  lda score%c+2\n", scorei);
 	    if (score[0] > 9)
 	    {
@@ -10273,14 +10737,7 @@ void let (char **cstatement)
 	}
 	else
 	{
-	    for (i = 5; i >= 0; i--)
-	    {
-		if (statement[4][i] != '\0')
-		    score[j] = number (statement[4][i]);
-		score[j] = number (statement[4][i]);
-		if ((score[j] < 10) && (score[j] >= 0))
-		    j++;
-	    }
+	    scoredigits (statement[4], score);
 	    printf ("  lda #$%d%d\n", score[1], score[0]);
 	    printf ("  sta score%c+2\n", scorei);
 	    printf ("  lda #$%d%d\n", score[3], score[2]);
@@ -12309,6 +12766,21 @@ int isconstantdefined (char *value)
 	return 0;
 }
 
+void scoredigits (char *value, int *score)
+{
+    // the BCD digits of a score literal ("12345" or "$012345"), lowest digit first.
+    // a variable leaves a non-digit (>9) in score[0].
+    int i, j = 0;
+    if (value[0] == '$')
+	value++;
+    for (i = strlen (value) - 1; (i >= 0) && (j < 6); i--)
+    {
+	score[j] = number (value[i]);
+	if ((score[j] < 10) && (score[j] >= 0))
+	    j++;
+    }
+}
+
 int number (unsigned char value)
 {
     return ((int) value) - '0';
@@ -12331,7 +12803,21 @@ void removeCR (char *linenumber)	// remove trailing CR from string
 void remove_trailing_commas (char *linenumber)	// remove trailing commas from string
 {
     int i;
-    char *semicolon;
+    char *semicolon, *colon, *word;
+
+    // a ": rem" comment becomes a ";" comment, which is handled below and understood by dasm
+    for (colon = strchr (linenumber, ':'); colon != NULL; colon = strchr (colon + 1, ':'))
+    {
+	word = colon + 1;
+	while ((*word == ' ') || (*word == '\t'))
+	    word++;
+	if ((!strncmp (word, "rem", 3)) && ((word[3] == '\0') || (word[3] == ' ') || (word[3] == '\t') ||
+					     (word[3] == '\r') || (word[3] == '\n')))
+	{
+	    *colon = ';';
+	    break;
+	}
+    }
 
     // search for a ; comment, and strip it first if found
     semicolon = strchr(linenumber,';');

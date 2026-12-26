@@ -54,12 +54,21 @@ if /I "%2"=="-O" (
 
 REM --- Assembly Banksets, if applicable
 if not exist banksetrom.asm goto nobankset1
-    "%bas7800dir%\dasm.exe" "%bas7800dir%/includes/banksetskeleton.asm" -I"%bas7800dir%/includes" -f3 -l"banksetrom.list.txt" -s"banksetrom.symbol.txt" -p20 -o"banksetrom.bin"
+    "%bas7800dir%\dasm.exe" "%bas7800dir%/includes/banksetskeleton.asm" -I"%bas7800dir%/includes" -f3 -l"banksetrom.list.txt" -s"banksetrom.symbol.txt" -p20 -o"banksetrom.bin" >banksetrom.dasm.txt
+    set DASMERR=%errorlevel%
+    "%bas7800dir%\7800filter.exe" <banksetrom.dasm.txt
+    del banksetrom.dasm.txt
+    if not "%DASMERR%"=="0" goto asmerror
     "%bas7800dir%\banksetsymbols.exe"
 :nobankset1
 
 REM --- Assemble final binary ---
-  "%bas7800dir%\dasm.exe" "%~1.asm" -I. -I"%bas7800dir%\includes" -f3 -p20 -l"%~1.list.txt" -s"%~1.symbol.txt" -o"%~1.bin" | "%bas7800dir%\7800filter.exe"
+REM dasm's output goes through a file rather than a pipe, so its errorlevel isn't lost
+  "%bas7800dir%\dasm.exe" "%~1.asm" -I. -I"%bas7800dir%\includes" -f3 -p20 -l"%~1.list.txt" -s"%~1.symbol.txt" -o"%~1.bin" >"%~1.dasm.txt"
+  set DASMERR=%errorlevel%
+  "%bas7800dir%\7800filter.exe" -r "%~1" <"%~1.dasm.txt"
+  del "%~1.dasm.txt"
+  if not "%DASMERR%"=="0" goto asmerror
 
   "%bas7800dir%\7800sign.exe" -w "%~1.bin"
 
@@ -79,6 +88,11 @@ goto end
 :basicerror
 echo.
 echo ### ERROR: 7800basic compilation failed.
+exit /b 1
+
+:asmerror
+echo.
+echo ### ERROR: assembly failed.
 exit /b 1
 
 :nobasic

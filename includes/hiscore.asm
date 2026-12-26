@@ -93,6 +93,13 @@ detecthscfail
              echo ""
          else ; hiscorefont
              ifnconst isBANKSETBANK
+;;; hscdrawscreen - show the high score table screen (and enter a new score's initials)
+;;; basic:   drawhiscores
+;;; in:      hsdisplaymode = 0 for attract mode (the compiler sets it); the difficulty table must
+;;;          be loaded (loaddifficultytable)
+;;; out:     -
+;;; changes: A, X, Y, temp variables, the screen
+;;; needs:   HSSUPPORT, and hiscorefont imported with incgraphic
 hscdrawscreen
 
                  ; we use 20 lines on a 24 line display
@@ -914,6 +921,14 @@ hsgameslotnumbers
 
 
          ifnconst isBANKSETBANK
+;;; loaddifficultytable - load the high score table for gamedifficulty into RAM
+;;; basic:   drawhiscores, hiscoreload, hiscoreclear, loadmemory, savememory
+;;; in:      gamedifficulty = 0-3
+;;; out:     HSRAMTable holds the table (cleared if there's no save device)
+;;; changes: A, X, Y
+;;; needs:   HSSUPPORT
+;;; notes:   does nothing if that difficulty's table is already loaded (hsdifficulty); set
+;;;          hsdifficulty = $FF first to force a reload.
 loaddifficultytable
              lda gamedifficulty
              and #$03 ; ensure the user hasn't selected an invalid difficulty
@@ -937,6 +952,13 @@ loaddifficultytablecontinue2
 memdeviceisntHSC
              jmp loaddifficultytableAVOX
 
+;;; savedifficultytable - write the RAM high score table back to the save device
+;;; basic:   hiscoreclear, savememory
+;;; in:      HSRAMTable, hsdifficulty (as loaded by loaddifficultytable)
+;;; out:     -
+;;; changes: A, X, Y
+;;; needs:   HSSUPPORT
+;;; notes:   does nothing without a save device (High Score Cart or AtariVox/SaveKey).
 savedifficultytable
              ;*** we need to check which device we should use...
              lda hsdevice
@@ -1255,6 +1277,12 @@ loaddifficultytableAVOXempty
              jmp cleardifficultytablemem
              rts
 
+;;; cleardifficultytablemem - empty the high score table in RAM
+;;; basic:   hiscoreclear
+;;; in:      -
+;;; out:     -
+;;; changes: A, Y
+;;; needs:   HSSUPPORT
 cleardifficultytablemem
              ldy #29
              lda #0

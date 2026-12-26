@@ -1,0 +1,849 @@
+# ROM space and capacity left in each test's build, from the build output: test, figure, value.
+# run.py fails a test when a figure gets worse than this (less left, or more "used").
+# Written by "python3 tests/run.py -u"; review the changes it prints before committing.
+errors/for_without_next	7800basic reserved area	2554
+errors/for_without_next	display objects per zone	31
+errors/for_without_next	main area	28658
+errors/for_without_next	stack depth (nested subroutines)	30
+errors/for_without_next [O]	7800basic reserved area	2554
+errors/for_without_next [O]	display objects per zone	31
+errors/for_without_next [O]	main area	28658
+errors/for_without_next [O]	stack depth (nested subroutines)	30
+input/buttons_onebutton	7800basic reserved area	2554
+input/buttons_onebutton	display objects per zone	31
+input/buttons_onebutton	main area	28532
+input/buttons_onebutton	stack depth (nested subroutines)	30
+input/buttons_onebutton [O]	7800basic reserved area	2554
+input/buttons_onebutton [O]	display objects per zone	31
+input/buttons_onebutton [O]	main area	28532
+input/buttons_onebutton [O]	stack depth (nested subroutines)	30
+input/buttons_twobutton	7800basic reserved area	2554
+input/buttons_twobutton	display objects per zone	31
+input/buttons_twobutton	main area	28544
+input/buttons_twobutton	stack depth (nested subroutines)	30
+input/buttons_twobutton [O]	7800basic reserved area	2554
+input/buttons_twobutton [O]	display objects per zone	31
+input/buttons_twobutton [O]	main area	28544
+input/buttons_twobutton [O]	stack depth (nested subroutines)	30
+input/joystick_dirs	7800basic reserved area	2554
+input/joystick_dirs	display objects per zone	31
+input/joystick_dirs	main area	28484
+input/joystick_dirs	stack depth (nested subroutines)	30
+input/joystick_dirs [O]	7800basic reserved area	2554
+input/joystick_dirs [O]	display objects per zone	31
+input/joystick_dirs [O]	main area	28484
+input/joystick_dirs [O]	stack depth (nested subroutines)	30
+input/switches	7800basic reserved area	2554
+input/switches	display objects per zone	31
+input/switches	main area	28572
+input/switches	stack depth (nested subroutines)	30
+input/switches [O]	7800basic reserved area	2554
+input/switches [O]	display objects per zone	31
+input/switches [O]	main area	28572
+input/switches [O]	stack depth (nested subroutines)	30
+lang/add_sub	7800basic reserved area	2554
+lang/add_sub	display objects per zone	31
+lang/add_sub	main area	28519
+lang/add_sub	stack depth (nested subroutines)	30
+lang/add_sub [O]	7800basic reserved area	2554
+lang/add_sub [O]	display objects per zone	31
+lang/add_sub [O]	main area	28525
+lang/add_sub [O]	stack depth (nested subroutines)	30
+lang/arrays	7800basic reserved area	2536
+lang/arrays	display objects per zone	31
+lang/arrays	main area	28561
+lang/arrays	stack depth (nested subroutines)	30
+lang/arrays [O]	7800basic reserved area	2536
+lang/arrays [O]	display objects per zone	31
+lang/arrays [O]	main area	28562
+lang/arrays [O]	stack depth (nested subroutines)	30
+lang/bank_return_otherbank_from_fixed	7800basic reserved area	2530
+lang/bank_return_otherbank_from_fixed	display objects per zone	31
+lang/bank_return_otherbank_from_fixed	main area of bank 1	16377
+lang/bank_return_otherbank_from_fixed	main area of bank 2	16376
+lang/bank_return_otherbank_from_fixed	main area of bank 8	12241
+lang/bank_return_otherbank_from_fixed	stack depth (nested subroutines)	20
+lang/bank_return_otherbank_from_fixed [O]	7800basic reserved area	2530
+lang/bank_return_otherbank_from_fixed [O]	display objects per zone	31
+lang/bank_return_otherbank_from_fixed [O]	main area of bank 1	16377
+lang/bank_return_otherbank_from_fixed [O]	main area of bank 2	16376
+lang/bank_return_otherbank_from_fixed [O]	main area of bank 8	12241
+lang/bank_return_otherbank_from_fixed [O]	stack depth (nested subroutines)	20
+lang/bankram_128k	7800basic reserved area	2524
+lang/bankram_128k	display objects per zone	31
+lang/bankram_128k	main area of bank 1	16180
+lang/bankram_128k	main area of bank 3	16348
+lang/bankram_128k	main area of bank 4	16364
+lang/bankram_128k	main area of bank 5	16379
+lang/bankram_128k	main area of bank 6	16375
+lang/bankram_128k	main area of bank 8	12194
+lang/bankram_128k	stack depth (nested subroutines)	20
+lang/bankram_128k [O]	7800basic reserved area	2524
+lang/bankram_128k [O]	display objects per zone	31
+lang/bankram_128k [O]	main area of bank 1	16180
+lang/bankram_128k [O]	main area of bank 3	16348
+lang/bankram_128k [O]	main area of bank 4	16364
+lang/bankram_128k [O]	main area of bank 5	16379
+lang/bankram_128k [O]	main area of bank 6	16375
+lang/bankram_128k [O]	main area of bank 8	12194
+lang/bankram_128k [O]	stack depth (nested subroutines)	20
+lang/bankram_256k	7800basic reserved area	2524
+lang/bankram_256k	display objects per zone	31
+lang/bankram_256k	main area of bank 1	16237
+lang/bankram_256k	main area of bank 15	16322
+lang/bankram_256k	main area of bank 16	12246
+lang/bankram_256k	stack depth (nested subroutines)	20
+lang/bankram_256k [O]	7800basic reserved area	2524
+lang/bankram_256k [O]	display objects per zone	31
+lang/bankram_256k [O]	main area of bank 1	16237
+lang/bankram_256k [O]	main area of bank 15	16322
+lang/bankram_256k [O]	main area of bank 16	12246
+lang/bankram_256k [O]	stack depth (nested subroutines)	20
+lang/bankram_512k	7800basic reserved area	2524
+lang/bankram_512k	display objects per zone	31
+lang/bankram_512k	main area of bank 1	16237
+lang/bankram_512k	main area of bank 31	16322
+lang/bankram_512k	main area of bank 32	12246
+lang/bankram_512k	stack depth (nested subroutines)	20
+lang/bankram_512k [O]	7800basic reserved area	2524
+lang/bankram_512k [O]	display objects per zone	31
+lang/bankram_512k [O]	main area of bank 1	16237
+lang/bankram_512k [O]	main area of bank 31	16322
+lang/bankram_512k [O]	main area of bank 32	12246
+lang/bankram_512k [O]	stack depth (nested subroutines)	20
+lang/bankram_bankset	7800basic reserved area	2524
+lang/bankram_bankset	display objects per zone	31
+lang/bankram_bankset	main area of bank 1	16237
+lang/bankram_bankset	main area of bank 7	16322
+lang/bankram_bankset	main area of bank 8	12246
+lang/bankram_bankset	stack depth (nested subroutines)	20
+lang/bankram_bankset [O]	7800basic reserved area	2524
+lang/bankram_bankset [O]	display objects per zone	31
+lang/bankram_bankset [O]	main area of bank 1	16237
+lang/bankram_bankset [O]	main area of bank 7	16322
+lang/bankram_bankset [O]	main area of bank 8	12246
+lang/bankram_bankset [O]	stack depth (nested subroutines)	20
+lang/bankswitch	7800basic reserved area	2530
+lang/bankswitch	display objects per zone	31
+lang/bankswitch	main area of bank 1	16227
+lang/bankswitch	main area of bank 2	16336
+lang/bankswitch	main area of bank 3	16361
+lang/bankswitch	main area of bank 4	16376
+lang/bankswitch	main area of bank 5	16360
+lang/bankswitch	stack depth (nested subroutines)	20
+lang/bankswitch [O]	7800basic reserved area	2530
+lang/bankswitch [O]	display objects per zone	31
+lang/bankswitch [O]	main area of bank 1	16227
+lang/bankswitch [O]	main area of bank 2	16336
+lang/bankswitch [O]	main area of bank 3	16361
+lang/bankswitch [O]	main area of bank 4	16376
+lang/bankswitch [O]	main area of bank 5	16360
+lang/bankswitch [O]	stack depth (nested subroutines)	20
+lang/bcd_score	7800basic reserved area	2529
+lang/bcd_score	display objects per zone	31
+lang/bcd_score	main area	28529
+lang/bcd_score	stack depth (nested subroutines)	30
+lang/bcd_score [O]	7800basic reserved area	2529
+lang/bcd_score [O]	display objects per zone	31
+lang/bcd_score [O]	main area	28531
+lang/bcd_score [O]	stack depth (nested subroutines)	30
+lang/bits	7800basic reserved area	2554
+lang/bits	display objects per zone	31
+lang/bits	main area	28536
+lang/bits	stack depth (nested subroutines)	30
+lang/bits [O]	7800basic reserved area	2554
+lang/bits [O]	display objects per zone	31
+lang/bits [O]	main area	28536
+lang/bits [O]	stack depth (nested subroutines)	30
+lang/bitwise	7800basic reserved area	2554
+lang/bitwise	display objects per zone	31
+lang/bitwise	main area	28573
+lang/bitwise	stack depth (nested subroutines)	30
+lang/bitwise [O]	7800basic reserved area	2554
+lang/bitwise [O]	display objects per zone	31
+lang/bitwise [O]	main area	28573
+lang/bitwise [O]	stack depth (nested subroutines)	30
+lang/build_report	7800basic reserved area	2554
+lang/build_report	display objects per zone	31
+lang/build_report	main area	28665
+lang/build_report	stack depth (nested subroutines)	30
+lang/build_report [O]	7800basic reserved area	2554
+lang/build_report [O]	display objects per zone	31
+lang/build_report [O]	main area	28665
+lang/build_report [O]	stack depth (nested subroutines)	30
+lang/build_report_banks	7800basic reserved area	2524
+lang/build_report_banks	display objects per zone	31
+lang/build_report_banks	main area of bank 1	16344
+lang/build_report_banks	main area of bank 2	16380
+lang/build_report_banks	stack depth (nested subroutines)	20
+lang/build_report_banks [O]	7800basic reserved area	2524
+lang/build_report_banks [O]	display objects per zone	31
+lang/build_report_banks [O]	main area of bank 1	16344
+lang/build_report_banks [O]	main area of bank 2	16380
+lang/build_report_banks [O]	stack depth (nested subroutines)	20
+lang/carry	7800basic reserved area	2554
+lang/carry	display objects per zone	31
+lang/carry	main area	28551
+lang/carry	stack depth (nested subroutines)	30
+lang/carry [O]	7800basic reserved area	2554
+lang/carry [O]	display objects per zone	31
+lang/carry [O]	main area	28551
+lang/carry [O]	stack depth (nested subroutines)	30
+lang/cartram	7800basic reserved area	2530
+lang/cartram	display objects per zone	31
+lang/cartram	main area of bank 1	16350
+lang/cartram	stack depth (nested subroutines)	20
+lang/cartram [O]	7800basic reserved area	2530
+lang/cartram [O]	display objects per zone	31
+lang/cartram [O]	main area of bank 1	16350
+lang/cartram [O]	stack depth (nested subroutines)	20
+lang/const_def_dim	7800basic reserved area	2554
+lang/const_def_dim	display objects per zone	31
+lang/const_def_dim	main area	28578
+lang/const_def_dim	stack depth (nested subroutines)	30
+lang/const_def_dim [O]	7800basic reserved area	2554
+lang/const_def_dim [O]	display objects per zone	31
+lang/const_def_dim [O]	main area	28578
+lang/const_def_dim [O]	stack depth (nested subroutines)	30
+lang/data	7800basic reserved area	2554
+lang/data	display objects per zone	31
+lang/data	main area	28557
+lang/data	stack depth (nested subroutines)	30
+lang/data [O]	7800basic reserved area	2554
+lang/data [O]	display objects per zone	31
+lang/data [O]	main area	28558
+lang/data [O]	stack depth (nested subroutines)	30
+lang/data_trailing_comment	7800basic reserved area	2554
+lang/data_trailing_comment	display objects per zone	31
+lang/data_trailing_comment	main area	28650
+lang/data_trailing_comment	stack depth (nested subroutines)	30
+lang/data_trailing_comment [O]	7800basic reserved area	2554
+lang/data_trailing_comment [O]	display objects per zone	31
+lang/data_trailing_comment [O]	main area	28650
+lang/data_trailing_comment [O]	stack depth (nested subroutines)	30
+lang/div	7800basic reserved area	2539
+lang/div	display objects per zone	31
+lang/div	main area	28557
+lang/div	stack depth (nested subroutines)	30
+lang/div [O]	7800basic reserved area	2539
+lang/div [O]	display objects per zone	31
+lang/div [O]	main area	28559
+lang/div [O]	stack depth (nested subroutines)	30
+lang/div16	7800basic reserved area	2527
+lang/div16	display objects per zone	31
+lang/div16	main area	28562
+lang/div16	stack depth (nested subroutines)	30
+lang/div16 [O]	7800basic reserved area	2527
+lang/div16 [O]	display objects per zone	31
+lang/div16 [O]	main area	28568
+lang/div16 [O]	stack depth (nested subroutines)	30
+lang/div16_pow2_remainder	7800basic reserved area	2554
+lang/div16_pow2_remainder	display objects per zone	31
+lang/div16_pow2_remainder	main area	28608
+lang/div16_pow2_remainder	stack depth (nested subroutines)	30
+lang/div16_pow2_remainder [O]	7800basic reserved area	2554
+lang/div16_pow2_remainder [O]	display objects per zone	31
+lang/div16_pow2_remainder [O]	main area	28614
+lang/div16_pow2_remainder [O]	stack depth (nested subroutines)	30
+lang/fixedpoint	7800basic reserved area	2554
+lang/fixedpoint	display objects per zone	31
+lang/fixedpoint	main area	28495
+lang/fixedpoint	stack depth (nested subroutines)	30
+lang/fixedpoint [O]	7800basic reserved area	2554
+lang/fixedpoint [O]	display objects per zone	31
+lang/fixedpoint [O]	main area	28495
+lang/fixedpoint [O]	stack depth (nested subroutines)	30
+lang/for_next	7800basic reserved area	2554
+lang/for_next	display objects per zone	31
+lang/for_next	main area	28373
+lang/for_next	stack depth (nested subroutines)	30
+lang/for_next [O]	7800basic reserved area	2554
+lang/for_next [O]	display objects per zone	31
+lang/for_next [O]	main area	28373
+lang/for_next [O]	stack depth (nested subroutines)	30
+lang/for_variable_step	7800basic reserved area	2554
+lang/for_variable_step	display objects per zone	31
+lang/for_variable_step	main area	28463
+lang/for_variable_step	stack depth (nested subroutines)	30
+lang/for_variable_step [O]	7800basic reserved area	2554
+lang/for_variable_step [O]	display objects per zone	31
+lang/for_variable_step [O]	main area	28463
+lang/for_variable_step [O]	stack depth (nested subroutines)	30
+lang/functions	7800basic reserved area	2554
+lang/functions	display objects per zone	31
+lang/functions	main area	28535
+lang/functions	stack depth (nested subroutines)	30
+lang/functions [O]	7800basic reserved area	2554
+lang/functions [O]	display objects per zone	31
+lang/functions [O]	main area	28543
+lang/functions [O]	stack depth (nested subroutines)	30
+lang/gosub	7800basic reserved area	2554
+lang/gosub	display objects per zone	31
+lang/gosub	main area	28466
+lang/gosub	stack depth (nested subroutines)	30
+lang/gosub [O]	7800basic reserved area	2554
+lang/gosub [O]	display objects per zone	31
+lang/gosub [O]	main area	28466
+lang/gosub [O]	stack depth (nested subroutines)	30
+lang/if_compare	7800basic reserved area	2554
+lang/if_compare	display objects per zone	31
+lang/if_compare	main area	28226
+lang/if_compare	stack depth (nested subroutines)	30
+lang/if_compare [O]	7800basic reserved area	2554
+lang/if_compare [O]	display objects per zone	31
+lang/if_compare [O]	main area	28226
+lang/if_compare [O]	stack depth (nested subroutines)	30
+lang/if_logic	7800basic reserved area	2554
+lang/if_logic	display objects per zone	31
+lang/if_logic	main area	28184
+lang/if_logic	stack depth (nested subroutines)	30
+lang/if_logic [O]	7800basic reserved area	2554
+lang/if_logic [O]	display objects per zone	31
+lang/if_logic [O]	main area	28184
+lang/if_logic [O]	stack depth (nested subroutines)	30
+lang/if_mixed_and_or	7800basic reserved area	2554
+lang/if_mixed_and_or	display objects per zone	31
+lang/if_mixed_and_or	main area	28124
+lang/if_mixed_and_or	stack depth (nested subroutines)	30
+lang/if_mixed_and_or [O]	7800basic reserved area	2554
+lang/if_mixed_and_or [O]	display objects per zone	31
+lang/if_mixed_and_or [O]	main area	28138
+lang/if_mixed_and_or [O]	stack depth (nested subroutines)	30
+lang/if_or_bit_after_colon	7800basic reserved area	2554
+lang/if_or_bit_after_colon	display objects per zone	31
+lang/if_or_bit_after_colon	main area	28533
+lang/if_or_bit_after_colon	stack depth (nested subroutines)	30
+lang/if_or_bit_after_colon [O]	7800basic reserved area	2554
+lang/if_or_bit_after_colon [O]	display objects per zone	31
+lang/if_or_bit_after_colon [O]	main area	28533
+lang/if_or_bit_after_colon [O]	stack depth (nested subroutines)	30
+lang/if_or_chain	7800basic reserved area	2554
+lang/if_or_chain	display objects per zone	31
+lang/if_or_chain	main area	28396
+lang/if_or_chain	stack depth (nested subroutines)	30
+lang/if_or_chain [O]	7800basic reserved area	2554
+lang/if_or_chain [O]	display objects per zone	31
+lang/if_or_chain [O]	main area	28396
+lang/if_or_chain [O]	stack depth (nested subroutines)	30
+lang/ifconst	7800basic reserved area	2554
+lang/ifconst	display objects per zone	31
+lang/ifconst	main area	28649
+lang/ifconst	stack depth (nested subroutines)	30
+lang/ifconst [O]	7800basic reserved area	2554
+lang/ifconst [O]	display objects per zone	31
+lang/ifconst [O]	main area	28649
+lang/ifconst [O]	stack depth (nested subroutines)	30
+lang/incbasic	7800basic reserved area	2554
+lang/incbasic	display objects per zone	31
+lang/incbasic	main area	28651
+lang/incbasic	stack depth (nested subroutines)	30
+lang/incbasic [O]	7800basic reserved area	2554
+lang/incbasic [O]	display objects per zone	31
+lang/incbasic [O]	main area	28651
+lang/incbasic [O]	stack depth (nested subroutines)	30
+lang/include_many	7800basic reserved area	2554
+lang/include_many	display objects per zone	31
+lang/include_many	main area	28601
+lang/include_many	stack depth (nested subroutines)	30
+lang/include_many [O]	7800basic reserved area	2554
+lang/include_many [O]	display objects per zone	31
+lang/include_many [O]	main area	28601
+lang/include_many [O]	stack depth (nested subroutines)	30
+lang/indirect	7800basic reserved area	2554
+lang/indirect	display objects per zone	31
+lang/indirect	main area	28577
+lang/indirect	stack depth (nested subroutines)	30
+lang/indirect [O]	7800basic reserved area	2554
+lang/indirect [O]	display objects per zone	31
+lang/indirect [O]	main area	28577
+lang/indirect [O]	stack depth (nested subroutines)	30
+lang/inline_asm	7800basic reserved area	2554
+lang/inline_asm	display objects per zone	31
+lang/inline_asm	main area	28652
+lang/inline_asm	stack depth (nested subroutines)	30
+lang/inline_asm [O]	7800basic reserved area	2554
+lang/inline_asm [O]	display objects per zone	31
+lang/inline_asm [O]	main area	28652
+lang/inline_asm [O]	stack depth (nested subroutines)	30
+lang/literals	7800basic reserved area	2554
+lang/literals	display objects per zone	31
+lang/literals	main area	28613
+lang/literals	stack depth (nested subroutines)	30
+lang/literals [O]	7800basic reserved area	2554
+lang/literals [O]	display objects per zone	31
+lang/literals [O]	main area	28613
+lang/literals [O]	stack depth (nested subroutines)	30
+lang/macros	7800basic reserved area	2554
+lang/macros	display objects per zone	31
+lang/macros	main area	28650
+lang/macros	stack depth (nested subroutines)	30
+lang/macros [O]	7800basic reserved area	2554
+lang/macros [O]	display objects per zone	31
+lang/macros [O]	main area	28650
+lang/macros [O]	stack depth (nested subroutines)	30
+lang/memops	7800basic reserved area	2554
+lang/memops	display objects per zone	31
+lang/memops	main area	28579
+lang/memops	stack depth (nested subroutines)	30
+lang/memops [O]	7800basic reserved area	2554
+lang/memops [O]	display objects per zone	31
+lang/memops [O]	main area	28579
+lang/memops [O]	stack depth (nested subroutines)	30
+lang/mul	7800basic reserved area	2536
+lang/mul	display objects per zone	31
+lang/mul	main area	28502
+lang/mul	stack depth (nested subroutines)	30
+lang/mul [O]	7800basic reserved area	2536
+lang/mul [O]	display objects per zone	31
+lang/mul [O]	main area	28506
+lang/mul [O]	stack depth (nested subroutines)	30
+lang/mul16	7800basic reserved area	2554
+lang/mul16	display objects per zone	31
+lang/mul16	main area	28575
+lang/mul16	stack depth (nested subroutines)	30
+lang/mul16 [O]	7800basic reserved area	2554
+lang/mul16 [O]	display objects per zone	31
+lang/mul16 [O]	main area	28575
+lang/mul16 [O]	stack depth (nested subroutines)	30
+lang/mul16_variable	7800basic reserved area	2527
+lang/mul16_variable	display objects per zone	31
+lang/mul16_variable	main area	28629
+lang/mul16_variable	stack depth (nested subroutines)	30
+lang/mul16_variable [O]	7800basic reserved area	2527
+lang/mul16_variable [O]	display objects per zone	31
+lang/mul16_variable [O]	main area	28629
+lang/mul16_variable [O]	stack depth (nested subroutines)	30
+lang/mul_by_zero	7800basic reserved area	2554
+lang/mul_by_zero	display objects per zone	31
+lang/mul_by_zero	main area	28649
+lang/mul_by_zero	stack depth (nested subroutines)	30
+lang/mul_by_zero [O]	7800basic reserved area	2554
+lang/mul_by_zero [O]	display objects per zone	31
+lang/mul_by_zero [O]	main area	28649
+lang/mul_by_zero [O]	stack depth (nested subroutines)	30
+lang/mul_even_large_prime	7800basic reserved area	2536
+lang/mul_even_large_prime	display objects per zone	31
+lang/mul_even_large_prime	main area	28638
+lang/mul_even_large_prime	stack depth (nested subroutines)	30
+lang/mul_even_large_prime [O]	7800basic reserved area	2536
+lang/mul_even_large_prime [O]	display objects per zone	31
+lang/mul_even_large_prime [O]	main area	28638
+lang/mul_even_large_prime [O]	stack depth (nested subroutines)	30
+lang/precedence	7800basic reserved area	2536
+lang/precedence	display objects per zone	31
+lang/precedence	main area	28450
+lang/precedence	stack depth (nested subroutines)	30
+lang/precedence [O]	7800basic reserved area	2536
+lang/precedence [O]	display objects per zone	31
+lang/precedence [O]	main area	28450
+lang/precedence [O]	stack depth (nested subroutines)	30
+lang/rand	7800basic reserved area	2554
+lang/rand	display objects per zone	31
+lang/rand	main area	28483
+lang/rand	stack depth (nested subroutines)	30
+lang/rand [O]	7800basic reserved area	2554
+lang/rand [O]	display objects per zone	31
+lang/rand [O]	main area	28491
+lang/rand [O]	stack depth (nested subroutines)	30
+lang/rand_seed	7800basic reserved area	2554
+lang/rand_seed	display objects per zone	31
+lang/rand_seed	main area	28572
+lang/rand_seed	stack depth (nested subroutines)	30
+lang/rand_seed [O]	7800basic reserved area	2554
+lang/rand_seed [O]	display objects per zone	31
+lang/rand_seed [O]	main area	28578
+lang/rand_seed [O]	stack depth (nested subroutines)	30
+lang/rand_seed_inline	7800basic reserved area	2554
+lang/rand_seed_inline	display objects per zone	31
+lang/rand_seed_inline	main area	28502
+lang/rand_seed_inline	stack depth (nested subroutines)	30
+lang/rand_seed_inline [O]	7800basic reserved area	2554
+lang/rand_seed_inline [O]	display objects per zone	31
+lang/rand_seed_inline [O]	main area	28508
+lang/rand_seed_inline [O]	stack depth (nested subroutines)	30
+lang/romsize_144k	7800basic reserved area	2530
+lang/romsize_144k	display objects per zone	31
+lang/romsize_144k	main area of bank 1	16352
+lang/romsize_144k	main area of bank 8	16376
+lang/romsize_144k	stack depth (nested subroutines)	20
+lang/romsize_144k [O]	7800basic reserved area	2530
+lang/romsize_144k [O]	display objects per zone	31
+lang/romsize_144k [O]	main area of bank 1	16352
+lang/romsize_144k [O]	main area of bank 8	16376
+lang/romsize_144k [O]	stack depth (nested subroutines)	20
+lang/romsize_16k	7800basic reserved area	2554
+lang/romsize_16k	display objects per zone	31
+lang/romsize_16k	main area	12277
+lang/romsize_16k	stack depth (nested subroutines)	30
+lang/romsize_16k [O]	7800basic reserved area	2554
+lang/romsize_16k [O]	display objects per zone	31
+lang/romsize_16k [O]	main area	12277
+lang/romsize_16k [O]	stack depth (nested subroutines)	30
+lang/romsize_256k	7800basic reserved area	2530
+lang/romsize_256k	display objects per zone	31
+lang/romsize_256k	main area of bank 1	16346
+lang/romsize_256k	main area of bank 15	16376
+lang/romsize_256k	stack depth (nested subroutines)	20
+lang/romsize_256k [O]	7800basic reserved area	2530
+lang/romsize_256k [O]	display objects per zone	31
+lang/romsize_256k [O]	main area of bank 1	16346
+lang/romsize_256k [O]	main area of bank 15	16376
+lang/romsize_256k [O]	stack depth (nested subroutines)	20
+lang/romsize_256kRAM	7800basic reserved area	2530
+lang/romsize_256kRAM	display objects per zone	31
+lang/romsize_256kRAM	main area of bank 1	16346
+lang/romsize_256kRAM	main area of bank 15	16376
+lang/romsize_256kRAM	stack depth (nested subroutines)	20
+lang/romsize_256kRAM [O]	7800basic reserved area	2530
+lang/romsize_256kRAM [O]	display objects per zone	31
+lang/romsize_256kRAM [O]	main area of bank 1	16346
+lang/romsize_256kRAM [O]	main area of bank 15	16376
+lang/romsize_256kRAM [O]	stack depth (nested subroutines)	20
+lang/romsize_272k	7800basic reserved area	2530
+lang/romsize_272k	display objects per zone	31
+lang/romsize_272k	main area of bank 1	16352
+lang/romsize_272k	main area of bank 16	16376
+lang/romsize_272k	stack depth (nested subroutines)	20
+lang/romsize_272k [O]	7800basic reserved area	2530
+lang/romsize_272k [O]	display objects per zone	31
+lang/romsize_272k [O]	main area of bank 1	16352
+lang/romsize_272k [O]	main area of bank 16	16376
+lang/romsize_272k [O]	stack depth (nested subroutines)	20
+lang/romsize_48k	7800basic reserved area	2554
+lang/romsize_48k	display objects per zone	31
+lang/romsize_48k	main area	45045
+lang/romsize_48k	stack depth (nested subroutines)	30
+lang/romsize_48k [O]	7800basic reserved area	2554
+lang/romsize_48k [O]	display objects per zone	31
+lang/romsize_48k [O]	main area	45045
+lang/romsize_48k [O]	stack depth (nested subroutines)	30
+lang/romsize_512k	7800basic reserved area	2530
+lang/romsize_512k	display objects per zone	31
+lang/romsize_512k	main area of bank 1	16346
+lang/romsize_512k	main area of bank 31	16376
+lang/romsize_512k	stack depth (nested subroutines)	20
+lang/romsize_512k [O]	7800basic reserved area	2530
+lang/romsize_512k [O]	display objects per zone	31
+lang/romsize_512k [O]	main area of bank 1	16346
+lang/romsize_512k [O]	main area of bank 31	16376
+lang/romsize_512k [O]	stack depth (nested subroutines)	20
+lang/romsize_528k	7800basic reserved area	2530
+lang/romsize_528k	display objects per zone	31
+lang/romsize_528k	main area of bank 1	16352
+lang/romsize_528k	main area of bank 32	16376
+lang/romsize_528k	stack depth (nested subroutines)	20
+lang/romsize_528k [O]	7800basic reserved area	2530
+lang/romsize_528k [O]	display objects per zone	31
+lang/romsize_528k [O]	main area of bank 1	16352
+lang/romsize_528k [O]	main area of bank 32	16376
+lang/romsize_528k [O]	stack depth (nested subroutines)	20
+lang/score_hex_literal	7800basic reserved area	2554
+lang/score_hex_literal	display objects per zone	31
+lang/score_hex_literal	main area	28585
+lang/score_hex_literal	stack depth (nested subroutines)	30
+lang/score_hex_literal [O]	7800basic reserved area	2554
+lang/score_hex_literal [O]	display objects per zone	31
+lang/score_hex_literal [O]	main area	28585
+lang/score_hex_literal [O]	stack depth (nested subroutines)	30
+lang/set_case	7800basic reserved area	2524
+lang/set_case	display objects per zone	31
+lang/set_case	main area of bank 1	16316
+lang/set_case	main area of bank 8	12284
+lang/set_case	stack depth (nested subroutines)	20
+lang/set_case [O]	7800basic reserved area	2524
+lang/set_case [O]	display objects per zone	31
+lang/set_case [O]	main area of bank 1	16316
+lang/set_case [O]	main area of bank 8	12284
+lang/set_case [O]	stack depth (nested subroutines)	20
+samples/adventurer [O]	7800basic reserved area	2482
+samples/adventurer [O]	GFX block #0	1792
+samples/adventurer [O]	display objects per zone	31
+samples/adventurer [O]	main area	23825
+samples/adventurer [O]	stack depth (nested subroutines)	30
+samples/asmshell [O]	7800basic reserved area	2554
+samples/asmshell [O]	GFX block #0	3072
+samples/asmshell [O]	display objects per zone	31
+samples/asmshell [O]	main area	24413
+samples/asmshell [O]	stack depth (nested subroutines)	30
+samples/atarivoxspeech [O]	7800basic reserved area	2397
+samples/atarivoxspeech [O]	GFX block #0	1064
+samples/atarivoxspeech [O]	display objects per zone	15
+samples/atarivoxspeech [O]	main area	24213
+samples/atarivoxspeech [O]	stack depth (nested subroutines)	29
+samples/backuptest [O]	7800basic reserved area	2554
+samples/backuptest [O]	GFX block #0	2128
+samples/backuptest [O]	display objects per zone	31
+samples/backuptest [O]	main area	24576
+samples/backuptest [O]	stack depth (nested subroutines)	30
+samples/banksets [O]	7800basic reserved area	2482
+samples/banksets [O]	GFX block #0	1792
+samples/banksets [O]	display objects per zone	31
+samples/banksets [O]	main area	28171
+samples/banksets [O]	stack depth (nested subroutines)	30
+samples/banner [O]	7800basic reserved area	2482
+samples/banner [O]	GFX block #0	1312
+samples/banner [O]	display objects per zone	31
+samples/banner [O]	main area	23782
+samples/banner [O]	stack depth (nested subroutines)	30
+samples/boxcollision [O]	7800basic reserved area	2554
+samples/boxcollision [O]	GFX block #0	3904
+samples/boxcollision [O]	display objects per zone	31
+samples/boxcollision [O]	main area	24394
+samples/boxcollision [O]	stack depth (nested subroutines)	30
+samples/colorfade [O]	7800basic reserved area	2186
+samples/colorfade [O]	GFX block #0	1792
+samples/colorfade [O]	display objects per zone	31
+samples/colorfade [O]	main area	23775
+samples/colorfade [O]	stack depth (nested subroutines)	28
+samples/doublebuffer [O]	7800basic reserved area	2178
+samples/doublebuffer [O]	bank #1 GFX block #0	3712
+samples/doublebuffer [O]	display objects per zone	50
+samples/doublebuffer [O]	main area of bank 1	7509
+samples/doublebuffer [O]	stack depth (nested subroutines)	19
+samples/drivingcontrol [O]	7800basic reserved area	2182
+samples/drivingcontrol [O]	GFX block #0	2016
+samples/drivingcontrol [O]	display objects per zone	15
+samples/drivingcontrol [O]	main area	24472
+samples/drivingcontrol [O]	stack depth (nested subroutines)	29
+samples/eightysix [O]	7800basic reserved area	106
+samples/eightysix [O]	DMA hole 0	2229
+samples/eightysix [O]	bank #1 GFX block #0	2000
+samples/eightysix [O]	bank #8 GFX block #0	256
+samples/eightysix [O]	bank #8 GFX block #1	256
+samples/eightysix [O]	display objects per zone	78
+samples/eightysix [O]	main area of bank 1	1160
+samples/eightysix [O]	main area of bank 8	0
+samples/eightysix [O]	rmtplayer RAM used	172
+samples/eightysix [O]	stack depth (nested subroutines)	13
+samples/fontcheck [O]	7800basic reserved area	2432
+samples/fontcheck [O]	GFX block #0	0
+samples/fontcheck [O]	display objects per zone	13
+samples/fontcheck [O]	main area	22850
+samples/fontcheck [O]	stack depth (nested subroutines)	30
+samples/helloworld [O]	7800basic reserved area	2483
+samples/helloworld [O]	GFX block #0	1064
+samples/helloworld [O]	display objects per zone	15
+samples/helloworld [O]	main area	24389
+samples/helloworld [O]	stack depth (nested subroutines)	30
+samples/hiscoretable [O]	7800basic reserved area	2131
+samples/hiscoretable [O]	GFX block #0	3408
+samples/hiscoretable [O]	display objects per zone	31
+samples/hiscoretable [O]	main area	22363
+samples/hiscoretable [O]	stack depth (nested subroutines)	30
+samples/keypadcontrol [O]	7800basic reserved area	2305
+samples/keypadcontrol [O]	GFX block #0	0
+samples/keypadcontrol [O]	GFX block #1	2040
+samples/keypadcontrol [O]	display objects per zone	15
+samples/keypadcontrol [O]	main area	19660
+samples/keypadcontrol [O]	stack depth (nested subroutines)	29
+samples/languagetest [O]	7800basic reserved area	2554
+samples/languagetest [O]	display objects per zone	31
+samples/languagetest [O]	main area	28588
+samples/languagetest [O]	stack depth (nested subroutines)	30
+samples/mega7800controllers [O]	7800basic reserved area	2272
+samples/mega7800controllers [O]	GFX block #0	0
+samples/mega7800controllers [O]	display objects per zone	15
+samples/mega7800controllers [O]	main area	23424
+samples/mega7800controllers [O]	stack depth (nested subroutines)	30
+samples/mousedemo [O]	7800basic reserved area	2007
+samples/mousedemo [O]	GFX block #0	0
+samples/mousedemo [O]	GFX block #1	2032
+samples/mousedemo [O]	display objects per zone	15
+samples/mousedemo [O]	main area	19973
+samples/mousedemo [O]	stack depth (nested subroutines)	29
+samples/multibuttoncontrollers [O]	7800basic reserved area	1647
+samples/multibuttoncontrollers [O]	GFX block #0	0
+samples/multibuttoncontrollers [O]	display objects per zone	15
+samples/multibuttoncontrollers [O]	main area	23294
+samples/multibuttoncontrollers [O]	stack depth (nested subroutines)	28
+samples/multisprite [O]	7800basic reserved area	2554
+samples/multisprite [O]	GFX block #0	3712
+samples/multisprite [O]	display objects per zone	31
+samples/multisprite [O]	main area	23934
+samples/multisprite [O]	stack depth (nested subroutines)	30
+samples/onehundredandone [O]	7800basic reserved area	2288
+samples/onehundredandone [O]	bank #1 GFX block #0	2096
+samples/onehundredandone [O]	display objects per zone	84
+samples/onehundredandone [O]	main area of bank 1	7659
+samples/onehundredandone [O]	stack depth (nested subroutines)	19
+samples/plotmapfile [O]	7800basic reserved area	2554
+samples/plotmapfile [O]	GFX block #0	1216
+samples/plotmapfile [O]	display objects per zone	31
+samples/plotmapfile [O]	main area	23952
+samples/plotmapfile [O]	stack depth (nested subroutines)	30
+samples/pokey [O]	7800basic reserved area	2316
+samples/pokey [O]	GFX block #0	3360
+samples/pokey [O]	display objects per zone	31
+samples/pokey [O]	main area	23665
+samples/pokey [O]	stack depth (nested subroutines)	22
+samples/ramcharmap [O]	7800basic reserved area	2483
+samples/ramcharmap [O]	GFX block #0	1728
+samples/ramcharmap [O]	display objects per zone	15
+samples/ramcharmap [O]	main area	23086
+samples/ramcharmap [O]	stack depth (nested subroutines)	30
+samples/rmtramcompressiondemo [O]	7800basic reserved area	67
+samples/rmtramcompressiondemo [O]	bank #1 GFX block #0	0
+samples/rmtramcompressiondemo [O]	display objects per zone	15
+samples/rmtramcompressiondemo [O]	main area of bank 1	12037
+samples/rmtramcompressiondemo [O]	main area of bank 2	13188
+samples/rmtramcompressiondemo [O]	rmtplayer RAM used	172
+samples/rmtramcompressiondemo [O]	stack depth (nested subroutines)	14
+samples/rmtramdemo [O]	7800basic reserved area	283
+samples/rmtramdemo [O]	bank #1 GFX block #0	0
+samples/rmtramdemo [O]	display objects per zone	15
+samples/rmtramdemo [O]	main area of bank 1	12042
+samples/rmtramdemo [O]	main area of bank 2	10674
+samples/rmtramdemo [O]	rmtplayer RAM used	172
+samples/rmtramdemo [O]	stack depth (nested subroutines)	14
+samples/rmtromdemo [O]	7800basic reserved area	307
+samples/rmtromdemo [O]	GFX block #0	0
+samples/rmtromdemo [O]	display objects per zone	15
+samples/rmtromdemo [O]	main area	7583
+samples/rmtromdemo [O]	rmtplayer RAM used	172
+samples/rmtromdemo [O]	stack depth (nested subroutines)	21
+samples/rotationalcontrols [O]	7800basic reserved area	1971
+samples/rotationalcontrols [O]	GFX block #0	0
+samples/rotationalcontrols [O]	GFX block #1	2032
+samples/rotationalcontrols [O]	display objects per zone	15
+samples/rotationalcontrols [O]	main area	19631
+samples/rotationalcontrols [O]	stack depth (nested subroutines)	29
+samples/screensafe [O]	7800basic reserved area	2459
+samples/screensafe [O]	GFX block #0	0
+samples/screensafe [O]	display objects per zone	13
+samples/screensafe [O]	main area	22013
+samples/screensafe [O]	stack depth (nested subroutines)	30
+samples/simple [O]	7800basic reserved area	2483
+samples/simple [O]	GFX block #0	2016
+samples/simple [O]	display objects per zone	15
+samples/simple [O]	main area	24460
+samples/simple [O]	stack depth (nested subroutines)	30
+samples/smasteroids [O]	7800basic reserved area	2482
+samples/smasteroids [O]	GFX block #0	1792
+samples/smasteroids [O]	GFX block #1	3664
+samples/smasteroids [O]	display objects per zone	31
+samples/smasteroids [O]	main area	31366
+samples/smasteroids [O]	stack depth (nested subroutines)	30
+samples/snescontrollers [O]	7800basic reserved area	2207
+samples/snescontrollers [O]	GFX block #0	0
+samples/snescontrollers [O]	display objects per zone	15
+samples/snescontrollers [O]	main area	22828
+samples/snescontrollers [O]	stack depth (nested subroutines)	29
+samples/soundeffects [O]	7800basic reserved area	2359
+samples/soundeffects [O]	GFX block #0	1064
+samples/soundeffects [O]	display objects per zone	15
+samples/soundeffects [O]	main area	5997
+samples/soundeffects [O]	stack depth (nested subroutines)	30
+samples/soundtest [O]	7800basic reserved area	2359
+samples/soundtest [O]	GFX block #0	1064
+samples/soundtest [O]	display objects per zone	15
+samples/soundtest [O]	main area	7434
+samples/soundtest [O]	stack depth (nested subroutines)	30
+samples/spacephysics [O]	7800basic reserved area	2439
+samples/spacephysics [O]	GFX block #0	992
+samples/spacephysics [O]	display objects per zone	15
+samples/spacephysics [O]	main area	22991
+samples/spacephysics [O]	stack depth (nested subroutines)	30
+samples/splitmodedemobottom [O]	7800basic reserved area	2344
+samples/splitmodedemobottom [O]	GFX block #0	2656
+samples/splitmodedemobottom [O]	display objects per zone	31
+samples/splitmodedemobottom [O]	main area	23551
+samples/splitmodedemobottom [O]	stack depth (nested subroutines)	29
+samples/splitmodedemotop [O]	7800basic reserved area	2344
+samples/splitmodedemotop [O]	GFX block #0	2656
+samples/splitmodedemotop [O]	display objects per zone	31
+samples/splitmodedemotop [O]	main area	23551
+samples/splitmodedemotop [O]	stack depth (nested subroutines)	29
+samples/trackertest [O]	7800basic reserved area	1560
+samples/trackertest [O]	GFX block #0	1064
+samples/trackertest [O]	display objects per zone	15
+samples/trackertest [O]	main area	23147
+samples/trackertest [O]	stack depth (nested subroutines)	19
+samples/underthehood [O]	7800basic reserved area	2554
+samples/underthehood [O]	GFX block #0	2480
+samples/underthehood [O]	display objects per zone	31
+samples/underthehood [O]	main area	23734
+samples/underthehood [O]	stack depth (nested subroutines)	30
+screen/bankram_charmap	7800basic reserved area	2453
+screen/bankram_charmap	bank #1 GFX block #0	1088
+screen/bankram_charmap	display objects per zone	15
+screen/bankram_charmap	main area of bank 1	12117
+screen/bankram_charmap	main area of bank 8	12265
+screen/bankram_charmap	stack depth (nested subroutines)	20
+screen/bankram_charmap [O]	7800basic reserved area	2453
+screen/bankram_charmap [O]	bank #1 GFX block #0	1088
+screen/bankram_charmap [O]	display objects per zone	15
+screen/bankram_charmap [O]	main area of bank 1	12117
+screen/bankram_charmap [O]	main area of bank 8	12265
+screen/bankram_charmap [O]	stack depth (nested subroutines)	20
+screen/bankram_charmap_bankset	7800basic reserved area	2453
+screen/bankram_charmap_bankset	bank #1 GFX block #0	1088
+screen/bankram_charmap_bankset	display objects per zone	15
+screen/bankram_charmap_bankset	main area of bank 1	16212
+screen/bankram_charmap_bankset	main area of bank 8	12265
+screen/bankram_charmap_bankset	stack depth (nested subroutines)	20
+screen/bankram_charmap_bankset [O]	7800basic reserved area	2453
+screen/bankram_charmap_bankset [O]	bank #1 GFX block #0	1088
+screen/bankram_charmap_bankset [O]	display objects per zone	15
+screen/bankram_charmap_bankset [O]	main area of bank 1	16212
+screen/bankram_charmap_bankset [O]	main area of bank 8	12265
+screen/bankram_charmap_bankset [O]	stack depth (nested subroutines)	20
+screen/charmap_ram	7800basic reserved area	2483
+screen/charmap_ram	GFX block #0	1088
+screen/charmap_ram	display objects per zone	15
+screen/charmap_ram	main area	24363
+screen/charmap_ram	stack depth (nested subroutines)	30
+screen/charmap_ram [O]	7800basic reserved area	2483
+screen/charmap_ram [O]	GFX block #0	1088
+screen/charmap_ram [O]	display objects per zone	15
+screen/charmap_ram [O]	main area	24363
+screen/charmap_ram [O]	stack depth (nested subroutines)	30
+screen/plotmap_window	7800basic reserved area	2456
+screen/plotmap_window	GFX block #0	1088
+screen/plotmap_window	display objects per zone	15
+screen/plotmap_window	main area	24262
+screen/plotmap_window	stack depth (nested subroutines)	30
+screen/plotmap_window [O]	7800basic reserved area	2456
+screen/plotmap_window [O]	GFX block #0	1088
+screen/plotmap_window [O]	display objects per zone	15
+screen/plotmap_window [O]	main area	24262
+screen/plotmap_window [O]	stack depth (nested subroutines)	30
+screen/saverestore	7800basic reserved area	2483
+screen/saverestore	GFX block #0	1064
+screen/saverestore	display objects per zone	15
+screen/saverestore	main area	24321
+screen/saverestore	stack depth (nested subroutines)	30
+screen/saverestore [O]	7800basic reserved area	2483
+screen/saverestore [O]	GFX block #0	1064
+screen/saverestore [O]	display objects per zone	15
+screen/saverestore [O]	main area	24321
+screen/saverestore [O]	stack depth (nested subroutines)	30
+screen/scene_160a	7800basic reserved area	2482
+screen/scene_160a	GFX block #0	2176
+screen/scene_160a	display objects per zone	31
+screen/scene_160a	main area	23985
+screen/scene_160a	stack depth (nested subroutines)	30
+screen/scene_160a [O]	7800basic reserved area	2482
+screen/scene_160a [O]	GFX block #0	2176
+screen/scene_160a [O]	display objects per zone	31
+screen/scene_160a [O]	main area	23985
+screen/scene_160a [O]	stack depth (nested subroutines)	30
+screen/sprites	7800basic reserved area	2483
+screen/sprites	GFX block #0	2016
+screen/sprites	display objects per zone	15
+screen/sprites	main area	24059
+screen/sprites	stack depth (nested subroutines)	30
+screen/sprites [O]	7800basic reserved area	2483
+screen/sprites [O]	GFX block #0	2016
+screen/sprites [O]	display objects per zone	15
+screen/sprites [O]	main area	24059
+screen/sprites [O]	stack depth (nested subroutines)	30
+screen/text_320a	7800basic reserved area	2483
+screen/text_320a	GFX block #0	1064
+screen/text_320a	display objects per zone	15
+screen/text_320a	main area	23848
+screen/text_320a	stack depth (nested subroutines)	30
+screen/text_320a [O]	7800basic reserved area	2483
+screen/text_320a [O]	GFX block #0	1064
+screen/text_320a [O]	display objects per zone	15
+screen/text_320a [O]	main area	23848
+screen/text_320a [O]	stack depth (nested subroutines)	30

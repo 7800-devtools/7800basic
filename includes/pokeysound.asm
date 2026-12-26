@@ -5,6 +5,12 @@
 
 pokeysoundmodulestart
 
+;;; mutepokey - stop all POKEY sound effect channels and silence the chip
+;;; basic:   mutesfx pokey
+;;; in:      -
+;;; out:     -
+;;; changes: A, Y
+;;; needs:   pokeysupport
 mutepokey
 	lda #0
 	ldy #7

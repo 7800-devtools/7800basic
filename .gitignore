@@ -50,8 +50,11 @@
 7800sign
 packages
 packages/*
-docs
 docs/*
+!docs/7800basic_guide.md
+!docs/7800basic_guide.css
+!docs/runtime_api.md
+!docs/7800basic_guide_media/
 7800devkit
 7800devkit/*
 TODO.txt

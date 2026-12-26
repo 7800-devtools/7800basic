@@ -1,5 +1,4 @@
  rem @desc "return otherbank" from a routine called by a bankswitched gosub in the fixed (last) bank
- rem @xfail a gosub from an always-present bank pushes no return bank, but "return otherbank" pops one: stack underflow at BS_return (also hits bank 1 code in 144k/272k/528k, where bank 1 is fixed at $4000)
  rem @donebank 0
  rem @timeout 120
  rem @expect a = 1

@@ -11,6 +11,15 @@ SNES_CTLSWA_SIGNAL
          .byte $C0,$0C
 
          ; Probe each port for SNES, and see if autodetection succeeds anywhere.
+;;; SNES_AUTODETECT - look for a SNES2Atari adaptor in each port
+;;; basic:   snesdetect
+;;; in:      -
+;;; out:     for the first port found (port 1 is tried first): port0control/port1control = 11,
+;;;          snesport = the port, snesdetected0/snesdetected1 set. Ports without one are put back
+;;;          in two-button mode.
+;;; changes: A, X, Y
+;;; needs:   SNES2ATARISUPPORT
+;;; notes:   with HSSUPPORT, skips port 1 if an AtariVox/SaveKey was detected.
 SNES_AUTODETECT
          ifconst HSSUPPORT
              ; ** an atarivox might be plugged in, so we skip scanning the second

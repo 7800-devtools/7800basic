@@ -59,7 +59,7 @@ echo "Starting build of $1"
 if [ "$?" -ne "0" ]
  then
   echo "Compilation failed."
-  exit
+  exit 1
 fi
    rm -f "$1.pre"
 if [ "$2" = "-O" ]
@@ -70,11 +70,26 @@ if [ "$2" = "-O" ]
 fi
 
 if [ -r banksetrom.asm ] ; then
-    dasm$DASMEXT "$bas7800dir/includes/banksetskeleton.asm" -I"$bas7800dir/includes" -f3 -l"banksetrom.list.txt" -p20 -s"banksetrom.symbol.txt" -o"banksetrom.bin" | 7800filter$EXT 
+    dasm$DASMEXT "$bas7800dir/includes/banksetskeleton.asm" -I"$bas7800dir/includes" -f3 -l"banksetrom.list.txt" -p20 -s"banksetrom.symbol.txt" -o"banksetrom.bin" > banksetrom.dasm.txt
+    DASMSTATUS=$?
+    7800filter$EXT < banksetrom.dasm.txt
+    rm -f banksetrom.dasm.txt
+    if [ "$DASMSTATUS" -ne "0" ] ; then
+      echo "Assembly failed."
+      exit 1
+    fi
     banksetsymbols$EXT
 fi
 
-dasm $1.asm -I"$bas7800dir/includes" -f3 -l"$1.list.txt" -p20 -s"$1.symbol.txt" -o"$1.bin" | 7800filter$EXT 
+# dasm's output goes through a file rather than a pipe, so its exit status isn't lost
+dasm $1.asm -I"$bas7800dir/includes" -f3 -l"$1.list.txt" -p20 -s"$1.symbol.txt" -o"$1.bin" > "$1.dasm.txt"
+DASMSTATUS=$?
+7800filter$EXT -r "$1" < "$1.dasm.txt"
+rm -f "$1.dasm.txt"
+if [ "$DASMSTATUS" -ne "0" ] ; then
+  echo "Assembly failed."
+  exit 1
+fi
 #dasm$DASMEXT $1.asm -I"$bas7800dir/includes" -f3 -l"$1.list.txt" -p20 -s"$1.symbol.txt" -o"$1.bin" | 7800filter$EXT 
 
 7800sign$EXT -w "$1.bin"

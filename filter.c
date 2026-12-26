@@ -7,6 +7,10 @@
 	harmless unresolved symbols.
 	We now use a dasm that complains about the exact symbols that caused
 	the assembly to be unresolvable.
+
+	With "-r NAME.bas" it also finishes the build report NAME.bas.report.txt
+	that 7800basic started: it adds the variables' addresses from the symbol
+	file, and the ROM space and capacity figures that dasm reports.
 */
 
 #define BUFSIZE 4096
@@ -19,11 +23,22 @@
 void  dasm_error_glue(char *linebuffer);
 void  report_basic_line_from_asm(char *asm_filename, long int asm_line_number, char *asm_code);
 void  removeCR(char *string);
+void  collect_space(char *linebuffer);
+void  finish_report(char *basicname);
+
+#define MAXSPACE 128
+char spacelabel[MAXSPACE][100];
+char spacevalue[MAXSPACE][100];
+int numspace = 0;
+int asmfailed = 0;
 
 int main (int argc, char **argv)
 {
     char linebuffer[BUFSIZE];
+    char *basicname = NULL;
     int t, match = 0;
+    if ((argc > 2) && (strcmp (argv[1], "-r") == 0))
+        basicname = argv[2];
     while (fgets (linebuffer, BUFSIZE, stdin) != NULL)
     {
         if (strncmp(linebuffer,"--- Unresolved Symbol List", 26) == 0)
@@ -40,8 +55,176 @@ int main (int argc, char **argv)
 		continue;
 	fputs (linebuffer, stdout);
         dasm_error_glue(linebuffer);
+        if (basicname != NULL)
+            collect_space(linebuffer);
     }
+    if (basicname != NULL)
+        finish_report(basicname);
     return (0);
+}
+
+void note_space(char *label, char *value)
+{
+    int t;
+    // dasm can echo a figure on more than one pass; keep the last
+    for (t = 0; t < numspace; t++)
+        if (strcmp (spacelabel[t], label) == 0)
+            break;
+    if (t == MAXSPACE)
+        return;
+    if (t == numspace)
+        numspace++;
+    strncpy (spacelabel[t], label, 99);
+    spacelabel[t][99] = 0;
+    strncpy (spacevalue[t], value, 99);
+    spacevalue[t][99] = 0;
+}
+
+void collect_space(char *linebuffer)
+{
+    char line[BUFSIZE];
+    char label[100], value[100];
+    char *p;
+    long int n;
+
+    strncpy (line, linebuffer, BUFSIZE - 1);
+    line[BUFSIZE - 1] = 0;
+    removeCR (line);
+    if ((strstr (line, "Fatal assembly error") != NULL) || (strstr (line, ": error: ") != NULL))
+        asmfailed = 1;
+
+    // "   1234 bytes of ROM space left in the main area of bank 1."
+    p = strstr (line, " bytes of ROM space left in ");
+    if ((p != NULL) && (sscanf (line, "%ld", &n) == 1))
+    {
+        p = p + strlen (" bytes of ROM space left in ");
+        if (strncmp (p, "the ", 4) == 0)
+            p = p + 4;
+        strncpy (label, p, 99);
+        label[99] = 0;
+        if ((strlen (label) > 0) && (label[strlen (label) - 1] == '.'))
+            label[strlen (label) - 1] = 0;
+        snprintf (value, 100, "%ld bytes", n);
+        note_space (label, value);
+        return;
+    }
+    p = strstr (line, " bytes left in the 7800basic reserved area");
+    if ((p != NULL) && (sscanf (line, "%ld", &n) == 1))
+    {
+        snprintf (value, 100, "%ld bytes", n);
+        note_space ("7800basic reserved area", value);
+        return;
+    }
+    p = strstr (line, "allowing");
+    if ((p != NULL) && (strstr (line, "display objects per zone") != NULL))
+    {
+        snprintf (value, 100, "%ld", atol (p + 8));
+        note_space ("display objects per zone", value);
+        return;
+    }
+    p = strstr (line, "stack allowance:");
+    if (p != NULL)
+    {
+        snprintf (value, 100, "%ld nested subroutines", atol (p + 16));
+        note_space ("stack depth", value);
+        return;
+    }
+    p = strstr (line, " module is using");
+    if ((p != NULL) && (strstr (line, "bytes of ram") != NULL))
+    {
+        snprintf (value, 100, "%ld bytes", atol (p + 16));
+        note_space ("rmtplayer RAM used", value);
+        return;
+    }
+}
+
+int lookup_symbol(char *symbolfile, char *name, char *value)
+{
+    // finds name in a dasm symbol file ("name   00e6   (R )"), and gives its value as $hex
+    FILE *symbols;
+    char line[BUFSIZE], symname[BUFSIZE], symvalue[BUFSIZE];
+    symbols = fopen (symbolfile, "r");
+    if (symbols == NULL)
+        return 0;
+    while (fgets (line, BUFSIZE, symbols) != NULL)
+    {
+        if ((sscanf (line, "%s %s", symname, symvalue) == 2) && (strcmp (symname, name) == 0))
+        {
+            snprintf (value, 20, "$%s", symvalue);
+            fclose (symbols);
+            return 1;
+        }
+    }
+    fclose (symbols);
+    return 0;
+}
+
+void finish_report(char *basicname)
+{
+    char reportname[BUFSIZE], symbolfile[BUFSIZE];
+    char line[BUFSIZE], name[BUFSIZE], value[20];
+    char *contents;
+    long int size;
+    int t, invariables = 0;
+    FILE *report;
+
+    snprintf (reportname, BUFSIZE, "%s.report.txt", basicname);
+    snprintf (symbolfile, BUFSIZE, "%s.symbol.txt", basicname);
+
+    // read the compiler's part of the report...
+    report = fopen (reportname, "rb");
+    if (report == NULL)
+        return; // a 7800basic without build reports
+    fseek (report, 0, SEEK_END);
+    size = ftell (report);
+    fseek (report, 0, SEEK_SET);
+    contents = malloc (size + 1);
+    if (contents == NULL)
+    {
+        fclose (report);
+        return;
+    }
+    size = fread (contents, 1, size, report);
+    contents[size] = 0;
+    fclose (report);
+
+    // ...and write it back with the variables' addresses, and the space left
+    report = fopen (reportname, "w");
+    if (report == NULL)
+    {
+        free (contents);
+        return;
+    }
+    for (t = 0; t < size;)
+    {
+        int len = strcspn (contents + t, "\n");
+        if (len > BUFSIZE - 1)
+            len = BUFSIZE - 1;
+        memcpy (line, contents + t, len);
+        line[len] = 0;
+        t = t + len + 1;
+        removeCR (line);
+        if (line[0] == '[')
+            invariables = (strcmp (line, "[variables]") == 0);
+        if (invariables && (sscanf (line, "%s =", name) == 1) && (strchr (line, '=') != NULL) &&
+            (!asmfailed) && lookup_symbol (symbolfile, name, value))
+            fprintf (report, "%s  (%s)\n", line, value);
+        else
+            fprintf (report, "%s\n", line);
+    }
+    free (contents);
+
+    fprintf (report, "\n[space left]\n");
+    if (asmfailed)
+        fprintf (report, "assembly failed: no ROM was built\n");
+    // ROM areas first (they end in "bytes" and aren't RAM), then the capacity figures
+    for (t = 0; (!asmfailed) && (t < numspace); t++)
+        if ((strstr (spacevalue[t], "bytes") != NULL) && (strstr (spacelabel[t], "RAM") == NULL))
+            fprintf (report, "%s: %s\n", spacelabel[t], spacevalue[t]);
+    for (t = 0; (!asmfailed) && (t < numspace); t++)
+        if ((strstr (spacevalue[t], "bytes") == NULL) || (strstr (spacelabel[t], "RAM") != NULL))
+            fprintf (report, "%s: %s\n", spacelabel[t], spacevalue[t]);
+    fclose (report);
 }
 
 void dasm_error_glue(char *linebuffer)

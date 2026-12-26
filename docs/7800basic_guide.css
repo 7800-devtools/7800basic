@@ -1,0 +1,79 @@
+/* Style for "7800basic Guide.html" and "7800basic Guide.pdf", built from
+   7800basic_guide.md by guide2pdf.sh. Modelled on the original word-processor
+   guide: serif text, bold sans-serif headings, indented monospace code. */
+
+@page {
+  size: letter;
+  margin: 0.75in 0.8in 0.8in 0.8in;
+  @bottom-center {
+    content: counter(page);
+    font: 9pt "Liberation Serif", "Times New Roman", serif;
+  }
+}
+
+body {
+  font-family: "Liberation Serif", "Times New Roman", Times, serif;
+  font-size: 11pt;
+  line-height: 1.3;
+  color: #000;
+  background: #fff;
+  max-width: 7in;
+  margin: 0 auto;
+  padding: 0 1em;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: "Liberation Sans", Arial, Helvetica, sans-serif;
+  font-weight: bold;
+  line-height: 1.2;
+  margin: 1.2em 0 0.4em;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+h1 { font-size: 16pt; }
+h2 { font-size: 13pt; font-style: italic; }
+h3 { font-size: 12pt; }
+h4, h5, h6 { font-size: 11pt; font-style: italic; }
+
+p { margin: 0 0 0.75em; }
+
+/* the title page: logo, title, copyright line */
+body > p:first-of-type img { width: 100%; margin: 0.5in 0 0.2in; }
+body > h1:first-of-type { margin-top: 0.2em; }
+
+img { max-width: 100%; }
+
+pre {
+  font-family: "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace;
+  font-size: 9.5pt;
+  line-height: 1.25;
+  margin: 0 0 0.75em 0.5in;
+  white-space: pre-wrap;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+code {
+  font-family: "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace;
+  font-size: 0.9em;
+}
+
+table {
+  border-collapse: collapse;
+  margin: 0 0 0.75em;
+  font-size: 9.5pt;
+}
+th, td {
+  border: 1px solid #888;
+  padding: 2pt 4pt;
+  vertical-align: top;
+  text-align: left;
+}
+
+ul, ol { margin: 0 0 0.75em; }
+li { margin-bottom: 0.25em; }
+a { color: #000080; }
+
+@media print {
+  body { max-width: none; margin: 0; padding: 0; }
+}
+

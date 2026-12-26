@@ -334,6 +334,13 @@ NMIexit
      pla
      RTI
 
+;;; clearscreen - empty every zone's display list, and the plotvalue digit buffer
+;;; basic:   clearscreen
+;;; in:      -
+;;; out:     -
+;;; changes: A, X
+;;; notes:   only resets each zone's end index (dlend); drawscreen writes the terminators.
+;;;          Also clears zone locks.
 clearscreen
      ldx #(WZONECOUNT-1)
      lda #0
@@ -346,6 +353,12 @@ clearscreenloop
      sta valbufendsave 
      rts
 
+;;; restorescreen - put every zone's display list back to what savescreen saved
+;;; basic:   restorescreen
+;;; in:      -
+;;; out:     -
+;;; changes: A, X
+;;; notes:   objects plotted after the savescreen are dropped; zone locks come back as saved.
 restorescreen
      ldx #(WZONECOUNT-1)
      lda #0
@@ -358,6 +371,13 @@ restorescreenloop
      sta valbufend
      rts
 
+;;; savescreen - remember the current display lists, for restorescreen
+;;; basic:   savescreen
+;;; in:      -
+;;; out:     -
+;;; changes: A, X
+;;; notes:   with double buffering on, marks the buffer dirty, so the next flip copies the saved
+;;;          objects into the other buffer.
 savescreen
      ldx #(WZONECOUNT-1)
 savescreenloop
@@ -376,6 +396,16 @@ savescreenrts
      endif ; DOUBLEBUFFER
      rts
 
+;;; drawscreen - end the frame: wait for the visible screen to finish, terminate the display
+;;;          lists, run the pause handler, then wait until the next visible screen has started
+;;; basic:   drawscreen
+;;; in:      -
+;;; out:     -
+;;; changes: A, X, Y, temp1, dlpnt
+;;; needs:   -
+;;; notes:   takes about a frame. Restores CTRL and CHARBASE from sCTRL/sCHARBASE. Unless
+;;;          pauseroutineoff is set, calls pauseroutine, which doesn't return while the game is
+;;;          paused. Plot new objects only after it returns.
 drawscreen
 
      ifconst interrupthold
@@ -415,6 +445,15 @@ visiblescreenstartedwaitdone
 
      ifnconst pauseroutineoff
          ; check to see if pause was pressed and released
+;;; pauseroutine - the built-in pause handler: pause switch (and SNES/multibutton pause buttons)
+;;; basic:   called by drawscreen; "set pauseroutine off" leaves it out
+;;; in:      -
+;;; out:     -
+;;; changes: A, X, Y
+;;; needs:   pauseroutineoff not defined
+;;; notes:   while paused it loops here, calling the program's "pause" subroutine (.pause) if there
+;;;          is one, with colorburst off. Silences TIA (and POKEY) volume when pausing starts and
+;;;          ends. pausedisable <> 0 skips it; pausestate is 1 on the first paused pass, then 2.
 pauseroutine
          lda pausedisable
          bne leavepauseroutine
@@ -915,6 +954,12 @@ buttonhandlerlo
      .byte <snes2atarihandler       ; 11=snes
      .byte 0                        ; 12=mega7800
 
+;;; drawwait - wait until the visible part of the screen has been drawn
+;;; basic:   drawwait
+;;; in:      -
+;;; out:     -
+;;; changes: flags only
+;;; notes:   returns at once if MARIA isn't drawing the visible screen (visibleover = 0).
 drawwait
      bit visibleover ; 255 if screen is being drawn, 0 when not.
      bmi drawwait ; make sure the visible screen isn't being drawn
@@ -926,6 +971,12 @@ drawoverwait
      rts
 
 
+;;; mutetia - stop both TIA sound effect channels
+;;; basic:   mutesfx tia
+;;; in:      -
+;;; out:     -
+;;; changes: A, X
+;;; notes:   clears both channels' sound pointers and zeroes AUDF0/AUDF1/AUDV0/AUDV1.
 mutetia
      lda #0
      ldx #3
@@ -1092,6 +1143,16 @@ zerosfx
      jmp servicesfxchannelsloop
 
 
+;;; schedulesfx - start a sound effect on a free TIA channel, or over the lower-priority one
+;;; basic:   playsfx
+;;; in:      sfxinstrumentlo/sfxinstrumenthi = sound data address, sfxpitchoffset = pitch offset,
+;;;          sfxnoteindex = 0 (or a tracker note)
+;;; out:     -
+;;; changes: A, X, Y
+;;; notes:   set sfxschedulelock = 1 before the call and 0 after it, so the interrupt-time sound
+;;;          driver never sees a half-set pointer (playsfx does). If both channels are busy and the
+;;;          new sound's priority is 0, it isn't played. With pokeysupport, data whose first byte
+;;;          is $20 goes to the POKEY driver.
 schedulesfx
      ; called with sfxinstrumentlo=<data sfxinstrumenthi=>data sfxpitchoffset=pitch-offset sfxnoteindex=note index
      ldy #0
@@ -1175,6 +1236,19 @@ skipdrumkitoverride
      sta sfx1notedata,x
      rts
 
+;;; plotsprite - add a sprite to the display list of each zone it covers
+;;; basic:   plotsprite (PLOTSPRITE inlines its own copy)
+;;; in:      temp1/temp2 = graphic address lo/hi, temp3 = palette*32 | NAME_width_twoscompliment,
+;;;          temp4 = x, temp5 = y (pixels, top edge), temp6 = NAME_mode | %01000000
+;;; out:     -
+;;; changes: A, X, Y, dlpnt (temp8 with ATOMICSPRITEUPDATE). temp1-temp5 are kept, so a tall
+;;;          sprite is replotted a zone lower by adding NAME_width to temp1 and WZONEHEIGHT to temp5
+;;; needs:   -
+;;; notes:   NAME_width, NAME_width_twoscompliment and NAME_mode come from incgraphic. Waits for
+;;;          the visible screen to finish first, unless NODRAWWAIT is set or double buffering is
+;;;          on. A sprite straddling two zones adds an entry to both; one just above zone 0 (y
+;;;          wrapped past 255) shows its lower part in zone 0. With CHECKOVERWRITE (zone locks), a
+;;;          full or locked zone is skipped.
 plotsprite
      ifnconst NODRAWWAIT
          ifconst DOUBLEBUFFER
@@ -1420,6 +1494,13 @@ maskscrollsprite
 maskscrollspriteend
      endif ; VSCROLL
 
+;;; lockzonex - lock zone X, so nothing more is added to it
+;;; basic:   lockzone
+;;; in:      X = zone number (0 = top)
+;;; out:     -
+;;; changes: A, Y, dlpnt
+;;; needs:   ZONELOCKS (set by lockzone/unlockzone; without it this is just an rts)
+;;; notes:   the lock is saved by savescreen, restored by restorescreen and cleared by clearscreen.
 lockzonex
      ifconst ZONELOCKS
          ldy dlend,x
@@ -1448,6 +1529,12 @@ lockzonex
 lockzonexreturn
          rts
      endif ; ZONELOCKS
+;;; unlockzonex - remove a lock added by lockzonex
+;;; basic:   unlockzone
+;;; in:      X = zone number (0 = top)
+;;; out:     -
+;;; changes: A, Y, dlpnt
+;;; needs:   ZONELOCKS
 unlockzonex
      ifconst ZONELOCKS
          ldy dlend,x
@@ -1472,6 +1559,14 @@ unlockzonexreturn
      endif ; ZONELOCKS
      rts
 
+;;; plotcharloop - plot a list of character map objects (each like plotcharacters)
+;;; basic:   plotmapfile
+;;; in:      temp8/temp9 = address of a list of 5-byte entries: map address lo, map address hi,
+;;;          palette*32 | width_twoscompliment, x, zone. A zero address ends the list.
+;;; out:     -
+;;; changes: A, X, Y, temp1-temp4, temp8/temp9 (left pointing at the end of the list), dlpnt
+;;; notes:   waits for the visible screen to finish first, unless double buffering is on. Uses the
+;;;          current charactermode.
 plotcharloop
      ; ** read from a data indirectly pointed to from temp8,temp9
      ; ** format is: lo_data, hi_data, palette|width, x, y
@@ -1524,6 +1619,14 @@ plotcharloopcontinue
      sta temp9
      jmp plotcharlooploop
 
+;;; plotcharacters - add a character map (a row of characters) to one zone's display list
+;;; basic:   plotchars, plotmap (and plotvalue, which ends up here)
+;;; in:      temp1/temp2 = character map address lo/hi, temp3 = palette*32 | width in characters
+;;;          as a 5-bit two's complement, temp4 = x, temp5 = zone number (not pixels)
+;;; out:     -
+;;; changes: A, X, Y, dlpnt
+;;; notes:   needs characterset (CHARBASE) set up. The mode byte comes from charactermode. Waits for the visible screen to finish first,
+;;;          unless double buffering is on.
 plotcharacters
      ifconst DOUBLEBUFFER
          lda doublebufferstate
@@ -1695,6 +1798,18 @@ continueplotcharacterslive
      endif ;plotcharacterslive
 
      ifconst USED_PLOTVALUE
+;;; plotvalue - plot BCD digits from memory as characters
+;;; basic:   plotvalue
+;;; in:      temp1 = <digit graphic (the character index of "0"), temp2 = >digit graphic,
+;;;          temp3 = palette*32 | width as a 5-bit two's complement, temp4 = x, temp5 = zone,
+;;;          temp6 = number of digits, temp7/temp8 = address of the BCD data
+;;; out:     -
+;;; changes: A, X, Y, temp1, temp2, temp6, dlpnt, valbufend
+;;; needs:   USED_PLOTVALUE (set by plotvalue)
+;;; notes:   the caller sets charactermode for the digit graphic first (plotvalue saves the old
+;;;          one in temp9 and restores it after). An odd digit count starts with the low nibble of
+;;;          the first byte. Digits go to VALBUFFER, which clearscreen empties, then on to
+;;;          plotcharacters (plotcharacterslive with plotvalueonscreen).
 plotvalue
          ; calling 7800basic command:
          ; plotvalue digit_gfx palette variable/data number_of_digits screen_x screen_y
@@ -1789,6 +1904,12 @@ pvnibble2char_skipnibble
 
      ifconst USED_PLOTVALUEEXTRA
 plotdigitcount         = temp6
+;;; plotvalueextra - plotvalue for "extrawide" digits, two characters per digit
+;;; basic:   plotvalue ... extrawide
+;;; in:      as plotvalue
+;;; out:     -
+;;; changes: as plotvalue
+;;; needs:   USED_PLOTVALUEEXTRA (set by plotvalue ... extrawide)
 plotvalueextra
          ; calling 7800basic command:
          ; plotvalue digit_gfx palette variable/data number_of_digits screen_x screen_y
@@ -1879,6 +2000,15 @@ pvnibble2char_skipnibbleextra
          endif
      endif ; USED_PLOTVALUEEXTRA
 
+;;; boxcollision - test two rectangles for overlap
+;;; basic:   boxcollision(x1, y1, w1, h1, x2, y2, w2, h2)
+;;; in:      A = x1, Y = y1, temp3 = w1-1, temp4 = h1-1, temp5 = x2, temp6 = y2, temp7 = w2-1,
+;;;          temp8 = h2-1
+;;; out:     carry set if the boxes overlap, clear if not
+;;; changes: A
+;;; needs:   BOXCOLLISION (set by boxcollision)
+;;; notes:   coordinates don't wrap here; with "set collisionwrap on" (the default) the compiler
+;;;          adjusts the arguments before the call.
 boxcollision
      ifconst BOXCOLLISION
          ; the worst case cycle-time for the code below is 43 cycles.
@@ -1931,6 +2061,13 @@ noboxcollision
          rts ;6
      endif ; BOXCOLLISION
 
+;;; randomize - step the random number generator
+;;; basic:   rand (each read of it, unless "set optimization inlinerand")
+;;; in:      -
+;;; out:     A = new random value (rand xor rand16)
+;;; changes: A, rand, rand16
+;;; notes:   an LFSR over rand and rand16; can return 0. Set both to restart a sequence
+;;;          (startup seeds rand from a timer). Both 0 stays 0.
 randomize
      lda rand
      lsr
@@ -1945,6 +2082,12 @@ noeor
      ; *** bcd conversion routine courtesy Omegamatrix
      ; *** http://atariage.com/forums/blog/563/entry-10832-hex-to-bcd-conversion-0-99/
  ifconst .calledfunction_converttobcd
+;;; converttobcd - convert a binary value 0-99 to BCD
+;;; basic:   converttobcd()
+;;; in:      A = value
+;;; out:     A = BCD value
+;;; changes: temp1, temp2
+;;; needs:   .calledfunction_converttobcd
 converttobcd
      ;value to convert is in the accumulator
      sta temp1
@@ -1968,6 +2111,12 @@ converttobcd
 
  ifconst .calledfunction_mul8
      ; Y and A contain multiplicands, result in A
+;;; mul8 - multiply two bytes, 8-bit result
+;;; basic:   a = x * y, when y isn't a constant the compiler can do with shifts and adds
+;;; in:      A, Y = the two values
+;;; out:     A = low byte of the product
+;;; changes: temp1, temp2
+;;; needs:   .calledfunction_mul8
 mul8
      sty temp1
      sta temp2
@@ -1987,6 +2136,13 @@ donemul8
  endif ; .calledfunction_mul8
 
  ifconst .calledfunction_div8
+;;; div8 - divide two bytes
+;;; basic:   a = x / y, when y isn't a constant the compiler can do with shifts
+;;; in:      A = numerator, Y = denominator
+;;; out:     A = quotient
+;;; changes: Y, temp1
+;;; needs:   .calledfunction_div8
+;;; notes:   a denominator of 0 or 1 returns the numerator unchanged.
 div8
      ; A=numerator Y=denominator, result in A
      cpy #2
@@ -2004,7 +2160,13 @@ div8end
  endif ; .calledfunction_div8
 
  ifconst .calledfunction_mul16
-     ; Y and A contain multiplicands, result in temp2,A=low, temp1=high
+     ; Y and A contain multiplicands, result in A=low, temp1=high
+;;; mul16 - multiply two bytes, 16-bit result
+;;; basic:   a = x ** y, when y isn't a suitable constant
+;;; in:      A, Y = the two values
+;;; out:     A = low byte, temp1 = high byte (as the inline code for constants gives)
+;;; changes: X
+;;; needs:   .calledfunction_mul16
 mul16
      sty temp1
      sta temp2
@@ -2021,7 +2183,10 @@ mul16_2
      ror temp1
      dex
      bne mul16_1
-     sta temp2
+     ; A=high and temp1=low here, so swap them
+     ldx temp1
+     sta temp1
+     txa
      rts
  endif ; .calledfunction_mul16
 
@@ -2029,6 +2194,12 @@ mul16_2
      ; div int/int
      ; numerator in A, denom in temp1
      ; returns with quotient in A, remainder in temp1
+;;; div16 - divide two bytes, with remainder
+;;; basic:   a = x // y, when y isn't a suitable constant
+;;; in:      A = numerator, Y = denominator
+;;; out:     A = quotient, temp1 = remainder
+;;; changes: X, temp2
+;;; needs:   .calledfunction_div16
 div16
      sta temp2
      sty temp1
@@ -2050,6 +2221,15 @@ div16_2
  endif ; .calledfunction_div16
 
      ifconst bankswitchmode
+;;; BS_jsr - bankswitch glue: switch banks, then "return" into the target routine
+;;; basic:   gosub/goto LABEL bankN (generated code jumps here; don't jsr it)
+;;; in:      A = bank value for $8000 (with BANKRAM, ORed with currentrambank). Stack, top first:
+;;;          saved X, saved A, target address-1 (lo, hi). For a gosub, below that: the caller's
+;;;          bank, a 0 flag byte, and the return address-1 (lo, hi).
+;;; out:     X and A as saved; continues at the target
+;;; changes: the $8000 bank (or $3000 with MCPDEVCART)
+;;; needs:   bankswitchmode
+;;; notes:   a plain "return" sees the 0 flag byte at SP+2 and goes through BS_return.
 BS_jsr
          ifconst dumpbankswitch
              sta dumpbankswitch
@@ -2065,7 +2245,18 @@ BS_jsr
          pla
          rts
 
+;;; BS_return - bankswitch glue: return from a gosub into another bank
+;;; basic:   return otherbank, and a plain return in a bankswitched game (jmp here, don't jsr)
+;;; in:      stack, top first: the caller's bank, the 0 flag byte, the return address-1. A local
+;;;          gosub, or one from an always-present bank, pushes no bank and flag; then this is
+;;;          just an rts, and A (a return value) is kept.
+;;; out:     -
+;;; changes: X, Y; A, the $8000 bank and currentbank (BANKRAM) after a bankswitched gosub
+;;; needs:   bankswitchmode
 BS_return
+         tsx
+         ldy $0102,x ; the 0 flag byte of a bankswitch frame, or a return address hi byte
+         bne BS_return_plain ; no frame (a local gosub, or one from an always-present bank)
          pla ; bankswitch bank
          ifconst dumpbankswitch
              sta dumpbankswitch
@@ -2081,15 +2272,26 @@ BS_return
              sta $8000
          endif
          pla ; bankswitch $0 flag
+BS_return_plain
          rts 
      endif
 
+;;; checkselectswitch - read the select switch
+;;; basic:   if switchselect
+;;; in:      -
+;;; out:     A = SWCHB & %10, Z set while select is pressed
+;;; changes: A
 checkselectswitch
      lda SWCHB ; check the real select switch...
      and #%00000010
 checkselectswitchreturn
      rts
 
+;;; checkresetswitch - read the reset switch
+;;; basic:   if switchreset
+;;; in:      -
+;;; out:     A = SWCHB & %01, Z set while reset is pressed
+;;; changes: A
 checkresetswitch
      lda SWCHB ; check the real reset switch...
      and #%00000001
@@ -2113,6 +2315,13 @@ finescrolldlls
      endif ; FINESCROLLENABLED
 
      ifconst USED_ADJUSTVISIBLE
+;;; adjustvisible - move the zones that get object updates (the visible-area interrupts)
+;;; basic:   adjustvisible first last
+;;; in:      temp1 = first zone * 3, temp2 = last zone * 3 (offsets into the DLL)
+;;; out:     -
+;;; changes: A, X
+;;; needs:   USED_ADJUSTVISIBLE (set by adjustvisible)
+;;; notes:   waits for vertical blank first, and resyncs the interrupt sequence after.
 adjustvisible
          ; called with temp1=first visible zone *3, temp2=last visible zone *3
          jsr waitforvblankstart ; ensure vblank just started
@@ -2363,6 +2572,15 @@ vblankstartwait
      ifconst DOUBLEBUFFER
 flipdisplaybufferreturn
          rts
+;;; flipdisplaybuffer - show the buffer the game has been drawing, and start on the other one
+;;; basic:   doublebuffer flip
+;;; in:      -
+;;; out:     -
+;;; changes: A, X, Y, temp1-temp4, temp6 (when copying saved objects), dlpnt
+;;; needs:   DOUBLEBUFFER
+;;; notes:   does nothing unless double buffering is on. Terminates the working buffer, waits for
+;;;          the visible screen to finish, honours the minimum frame count from "doublebuffer on
+;;;          N", and copies the savescreen objects into the new working buffer if needed.
 flipdisplaybuffer
          ifconst interrupthold
              lda #$FF
@@ -2383,6 +2601,13 @@ flipdisplaybufferwait
          lda visibleover
          bne flipdisplaybufferwait
 
+;;; quickbufferflip - flip the double buffer now, without waiting for the visible screen
+;;; basic:   doublebuffer quickflip
+;;; in:      -
+;;; out:     -
+;;; changes: as flipdisplaybuffer
+;;; needs:   DOUBLEBUFFER
+;;; notes:   for use in a pause or interrupt routine; doesn't terminate the working buffer.
 quickbufferflip
          lda doublebufferstate
          lsr ; /2, so we'll see 0 or 1, rather than 1 or 3
@@ -2451,6 +2676,12 @@ copybuffercharsloop
          endif ; ! BANKSET_DL_IN_CARTRAM
          rts
 
+;;; doublebufferoff - leave double buffering, back to a single display list buffer
+;;; basic:   doublebuffer off
+;;; in:      -
+;;; out:     -
+;;; changes: as flipdisplaybuffer
+;;; needs:   DOUBLEBUFFER
 doublebufferoff
          lda #1
          sta doublebufferstate
@@ -3405,12 +3636,23 @@ skipkeypadcolumnread1
          rts
      endif ; KEYPADSUPPORT
      
+;;; setportforinput - make a controller port's lines inputs
+;;; basic:   changecontrol (with setonebuttonmode/settwobuttonmode)
+;;; in:      X = port (0 or 1)
+;;; out:     -
+;;; changes: A
 setportforinput
      lda CTLSWA
      and SWCHA_DIRMASK,x
      sta CTLSWA
      rts
 
+;;; setonebuttonmode - put a port's joystick in one-button mode
+;;; basic:   changecontrol (one-button controllers)
+;;; in:      X = port (0 or 1)
+;;; out:     -
+;;; changes: A, CTLSWB, VBLANK
+;;; notes:   writes the port's two-button bit in SWCHB as 1, and the other port's bit unchanged.
 setonebuttonmode
      lda #6 ; in case we're in unlocked-bios mode
      sta VBLANK ; if we were on paddles, the line is grounded out.
@@ -3421,6 +3663,12 @@ setonebuttonmode
      sta SWCHB
      rts
 
+;;; settwobuttonmode - put a port's joystick in two-button mode
+;;; basic:   changecontrol (two-button joysticks)
+;;; in:      X = port (0 or 1)
+;;; out:     -
+;;; changes: A, CTLSWB, VBLANK
+;;; notes:   writes the port's two-button bit in SWCHB as 0, and the other port's bit unchanged.
 settwobuttonmode
      lda #6 ; in case we're in unlocked-bios mode
      sta VBLANK ; if we were on paddles, the line is grounded out.
@@ -3436,6 +3684,12 @@ thisjoy2buttonbit
      .byte $04, $10, $04
 
      ifconst CHANGEDMAHOLES
+;;; removedmaholes - turn off holey DMA in every zone
+;;; basic:   changedmaholes disable
+;;; in:      -
+;;; out:     -
+;;; changes: A, X
+;;; needs:   CHANGEDMAHOLES (set by changedmaholes)
 removedmaholes
      ldx #0
 removedllholesloop
@@ -3456,6 +3710,12 @@ removedllholesloop
    endif
      rts
 
+;;; createdmaholes - turn holey DMA back on in every zone
+;;; basic:   changedmaholes enable
+;;; in:      -
+;;; out:     -
+;;; changes: A, X
+;;; needs:   CHANGEDMAHOLES
 createdmaholes
      ldx #0
 createdllholesloop

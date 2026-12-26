@@ -41,7 +41,6 @@ void keywords (char **cstatement)
     char **deallocstatement;
     char **deallocorstatement;
     char **deallocelstatement;
-    int door;
     int foundelse = 0;
 
     if ((cstatement[0]!=NULL)&&(cstatement[0][0] == ';'))
@@ -78,13 +77,10 @@ void keywords (char **cstatement)
     deallocelstatement = elstatement;	// for deallocation purposes
 
 
-    // check if there are boolean && or || in an if-then.
-    // change && to "then if"
-    // change || to two if thens
-    // also change operands around to allow <= and >, since
-    // currently all we can do is < and >=
+    // change the operands of a simple comparison around to allow <= and >, since
+    // doif can only do < and >=. (conditions with && and || are compiled by
+    // doboolif, which issues each comparison as a simple if that comes back here.)
     // if we encounter an else, break into two lines, and the first line jumps ahead.
-    door = 0;
     for (k = 0; k <= 190; ++k)	// reversed loop since last build, need to check for rems first!
     {
 	if (!strncmp (cstatement[k + 1], "rem", 3))
@@ -118,100 +114,11 @@ void keywords (char **cstatement)
 		strncpy (cstatement[k + 4], cstatement[k + 3],200); cstatement[k+4][200] = '\0';
 		strcpy (cstatement[k + 3], ">=");
 	    }
-	    if (!strncmp (cstatement[k + 3], "&&", 2))
-	    {
-		shiftdata (cstatement, k + 3);
-		sprintf (cstatement[k + 3], "then%d", ors++);
-		strcpy (cstatement[k + 4], "if");
-	    }
-	    else if (!strncmp (cstatement[k + 5], "&&", 2))
-	    {
-
-		shiftdata (cstatement, k + 5);
-		sprintf (cstatement[k + 5], "then%d", ors++);
-		strcpy (cstatement[k + 6], "if");
-	    }
-	    else if (!strncmp (cstatement[k + 3], "||", 2))
-	    {
-		if (!strncmp (cstatement[k + 5], ">", 2)
-		    && (!strncmp (cstatement[k + 1], "if", 2)) && (isConditionalContinuationToken (cstatement[k + 7])))
-		{
-		    // swap operands and switch compare
-		    strncpy (cstatement[k + 5], cstatement[k + 4],200);	cstatement[k+5][200] = '\0';// stick 1st operand here temporarily
-		    strncpy (cstatement[k + 4], cstatement[k + 6],200);  cstatement[k+4][200] = '\0';
-		    strncpy (cstatement[k + 6], cstatement[k + 5],200);	cstatement[k+6][200] = '\0';// get it back
-		    strcpy (cstatement[k + 5], "<");	// replace compare
-		}
-		else if (!strncmp (cstatement[k + 5], "<=", 2)
-			 && (!strncmp (cstatement[k + 1], "if", 2)) && (isConditionalContinuationToken (cstatement[k + 7])))
-		{
-		    // swap operands and switch compare
-		    strncpy (cstatement[k + 5], cstatement[k + 4],200); cstatement[k+5][200] = '\0';
-		    strncpy (cstatement[k + 4], cstatement[k + 6],200); cstatement[k+4][200] = '\0';
-		    strncpy (cstatement[k + 6], cstatement[k + 5],200); cstatement[k+6][200] = '\0';
-		    strcpy (cstatement[k + 5], ">=");
-		}
-
-		for (i = 2; i < 198 - k; ++i)
-	        {
-		    strncpy (orstatement[i], cstatement[k + i + 2],200); 
-	            orstatement[i][200] = '\0';
-	        }
-		if (!strncmp (cstatement[k + 5], "then", 4))
-		    compressdata (cstatement, k + 3, k + 2);
-		else if (!strncmp (cstatement[k + 7], "then", 4))
-		    compressdata (cstatement, k + 3, k + 4);
-		strcpy (cstatement[k + 3], "then");
-		sprintf (orstatement[0], "%dOR", ors++);
-		strcpy (orstatement[1], "if");
-		door = 1;
-		// todo: need to skip over the next statement!
-
-	    }
-	    else if (!strncmp (cstatement[k + 5], "||", 2))
-	    {
-		if (!strncmp (cstatement[k + 7], ">", 2)
-		    && (!strncmp (cstatement[k + 1], "if", 2)) && (isConditionalContinuationToken (cstatement[k + 9])))
-		{
-		    // swap operands and switch compare
-		    strncpy (cstatement[k + 7], cstatement[k + 6],200);	cstatement[k+7][200] = '\0';// stick 1st operand here temporarily
-		    strncpy (cstatement[k + 6], cstatement[k + 8],200);  cstatement[k+6][200] = '\0';
-		    strncpy (cstatement[k + 8], cstatement[k + 7],200);	cstatement[k+8][200] = '\0';// get it back
-		    strcpy (cstatement[k + 7], "<");	// replace compare
-		}
-		else if (!strncmp (cstatement[k + 7], "<=", 2)
-			 && (!strncmp (cstatement[k + 1], "if", 2)) && (isConditionalContinuationToken (cstatement[k + 9])))
-		{
-		    // swap operands and switch compare
-		    strncpy (cstatement[k + 7], cstatement[k + 6],200); cstatement[k+7][200] = '\0';
-		    strncpy (cstatement[k + 6], cstatement[k + 8],200); cstatement[k+6][200] = '\0';
-		    strncpy (cstatement[k + 8], cstatement[k + 7],200); cstatement[k+8][200] = '\0';
-		    strcpy (cstatement[k + 7], ">=");
-		}
-		for (i = 2; i < 196 - k; ++i)
-	        {
-		    strncpy (orstatement[i], cstatement[k + i + 4],200);
-	            orstatement[i][200] = '\0';
-	        }
-		if (!strncmp (cstatement[k + 7], "then", 4))
-		    compressdata (cstatement, k + 5, k + 2);
-		else if (!strncmp (cstatement[k + 9], "then", 4))
-		    compressdata (cstatement, k + 5, k + 4);
-		strcpy (cstatement[k + 5], "then");
-		sprintf (orstatement[0], "%dOR", ors++);
-		strcpy (orstatement[1], "if");
-		door = 1;
-	    }
 	}
-	if (door)
-	    break;
     }
     if (foundelse)
     {
-	if (door)
-	    pass2elstatement = orstatement;
-	else
-	    pass2elstatement = cstatement;
+	pass2elstatement = cstatement;
 	for (i = 1; i < 200; ++i)
 	    if (!strncmp (pass2elstatement[i], "else", 4))
 	    {
@@ -238,52 +145,9 @@ void keywords (char **cstatement)
 	    elstatement[2][200] = '\0';
 	    strcpy (elstatement[1], "goto");
 	}
-	if (door)
-	{
-	    for (i = 1; i < 200; ++i)
-		if (!strncmp (cstatement[i], "else", 4))
-		    break;
-	    for (k = i; k < 200; ++k)
-		cstatement[k][0] = '\0';
-	}
-
     }
 
 
-    if (door)
-    {
-	swapstatement = orstatement;	// swap statements because of recursion
-	orstatement = cstatement;
-	cstatement = swapstatement;
-	// this hacks off the conditional statement from the copy of the statement we just created
-	// and replaces it with a goto.  This can be improved (i.e., there is no need to copy...)
-
-
-
-	if (islabel (orstatement))
-	{
-	    // make sure islabel function works right!
-
-
-	    // find end of statement
-	    i = 3;
-	    while (strncmp (orstatement[i++], "then", 4))
-	    {
-	    }			// not sure if this will work...
-	    // add goto to it
-	    if (i > 190)
-	    {
-		i = 190;
-		fprintf (stderr, "%d: Cannot find end of line - statement may have been truncated\n", linenum ());
-	    }
-	    //strcpy(orstatement[i++],":");
-	    strcpy (orstatement[i++], "goto");
-	    sprintf (orstatement[i++], "condpart%d", getcondpart () + 1);	// goto unnamed line number for then statemtent
-	    for (; i < 200; ++i)
-		orstatement[i][0] = '\0';	// clear out rest of statement
-	}
-	keywords (orstatement);	// recurse
-    }
     if (foundelse)
     {
 	swapstatement = elstatement;	// swap statements because of recursion
@@ -363,7 +227,10 @@ void keywords (char **cstatement)
 	    function (statement);
 	else if (!strncmp (statement[1], "if", 3))
 	{
-	    doif (statement);
+	    if (hasbooleans (statement))
+		doboolif (statement);	// && and ||
+	    else
+		doif (statement);
 	    break;
 	}
 	else if (!strncmp (statement[1], "goto", 5))
@@ -589,6 +456,7 @@ void keywords (char **cstatement)
                 return;
 	    }
 
+	    checkindexexpressions (statement, 1);	// "a[x+1] = 3" ends up here
 	    sprintf (errorcode, "unknown keyword '%s'.", statement[1]);
 	    prerror (&errorcode[0]);
 	    exit (1);

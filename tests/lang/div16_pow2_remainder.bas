@@ -1,5 +1,4 @@
  rem @desc the // remainder in temp1 is right for power-of-two divisors
- rem @xfail divd() collects the shifted-out bits with "rol temp1", which bit-reverses the remainder (13//4 gives 2, 6//4 gives 1)
  rem @expect f = 1
  rem @expect h = 2
  rem @expect j = 5

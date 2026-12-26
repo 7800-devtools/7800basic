@@ -11,7 +11,9 @@ python3 tests/run.py lang/for_next lang/mul*   # by id (substring or glob)
 python3 tests/run.py -v               # every result, with ROM space left per test
 python3 tests/run.py -k ...           # keep work dirs of passing tests too (tests/out/SUITE/NAME[.O])
 python3 tests/run.py -t wasm          # use the shipped *.wasm tools instead of building from C
-python3 tests/run.py -u -s screen     # write/refresh golden screenshots
+python3 tests/run.py -u -s screen     # write/refresh golden screenshots (and the size baseline)
+python3 tests/run.py --save-roms      # before a refactor: save a hash of every ROM ...
+python3 tests/run.py --same-roms      # ... after it: fail any test whose ROM changed
 python3 tests/run.py --lint -v        # also run pixy's hardware-misuse checks and show findings
 python3 tests/run.py --list           # every test, with xfail reasons
 ```
@@ -68,6 +70,7 @@ All directives are `rem` lines anywhere in the program.
 | `@opt both\|on\|off` | which builds to test (default both) |
 | `@compile-error REGEX` | compilation must fail and its output match REGEX (a crashing compiler never counts) |
 | `@compile-output REGEX` | a successful compile's output must match REGEX |
+| `@report REGEX` | the build report `NAME.bas.report.txt` must match REGEX (multi-line mode; native toolchain only) |
 | `@no-run` | compile only |
 | `@cart REGEX` | pixy's `Cartridge Loaded:` line must match (mapper, RAM, size) |
 | `@donebank N` | bankswitched ROMs: hook `testdone` only in pixy bank N (ROM offset / bank size; 7800basic bank 1 is pixy bank 0) |
@@ -95,6 +98,21 @@ case into its own file with `@xfail` and a reason that says what goes wrong. Whe
 fixed the test turns `XPASS`; delete the `@xfail` line (and fold the test back in if it's
 small). Test the documented or clearly intended behavior, not the current output.
 
+### ROM size baseline
+
+`tests/sizes.txt` records, for every test that builds, the space and capacity figures its build
+reports: ROM left per area, bank and DMA hole, the 7800basic reserved area, graphics blocks,
+display objects per zone, stack depth, and module RAM use. A test fails when a figure gets
+worse (less left, or more "used"), so a change that makes the runtime or the generated code
+bigger shows up even if everything still works. If the growth is intended, record it with `-u`;
+the run prints every figure that changed, and the diff of `tests/sizes.txt` goes in the commit.
+Smaller is never a failure, but the summary says when the baseline could be tightened with
+`-u`. Sizes are checked only with the native toolchain (`-t wasm` is a different compiler build).
+
+For changes that shouldn't change any ROM at all (refactoring, comments, docs in the `.asm`),
+run `--save-roms` before the change and `--same-roms` after it. The hashes go to
+`tests/out/rom_snapshot.txt`, which isn't committed.
+
 ### Golden screenshots
 
 A screenshot test with no golden fails and leaves `tests/out/SUITE/NAME/actual.png`. Look at
@@ -109,6 +127,7 @@ the new picture is right.
 | `run.py` | the runner: builds tools, compiles (mirrors `7800basic.sh`), runs pixy, checks |
 | `lib/harness.lua` | the pixy side: hooks `testdone`, dumps memory, reports crashes/timeouts, screenshots |
 | `samples.cfg` | per-sample overrides (frames, compile-only, ...) |
+| `sizes.txt` | ROM space/capacity baseline, written by `-u` |
 | `assets/` | graphics shared by tests |
 | `golden/` | blessed screenshots |
 | `build/`, `out/` | native tools and per-test work dirs (gitignored) |

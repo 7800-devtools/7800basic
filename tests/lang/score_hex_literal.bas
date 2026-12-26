@@ -1,8 +1,10 @@
- rem @desc assigning a $-prefixed BCD literal to a score variable
- rem @xfail the score assignment splits the literal text including the "$": "score0 = $012345" emits "lda #$-120" (assembled as $88), $12, $34
+ rem @desc score literals: $-prefixed BCD and decimal, in assignment, addition and subtraction
  rem @expect score0 = $01 $23 $45
- rem @expect score1 = $00 $10 $00
+ rem @expect score1 = $00 $01 $10
  score0 = $012345
- score1 = $001000
+ rem ** a short literal after a longer token, and $ in an addition and a subtraction
+ score1 = 100
+ score1 = score1 + $20
+ score1 = score1 - $10
 testdone
  goto testdone

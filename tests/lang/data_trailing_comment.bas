@@ -1,5 +1,4 @@
  rem @desc a data line may end with a comma and a trailing comment
- rem @xfail TODO.txt: the ": rem" isn't stripped after a trailing comma and reaches dasm (Illegal character ': rem note')
  rem @expect a = 4
  rem @expect b = 5
  data tbl

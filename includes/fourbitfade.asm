@@ -8,6 +8,12 @@
 
  ; non-interrupt routine
 
+;;; fourbitfade - fade the low nibble of a color or volume by the global fade level
+;;; basic:   getfade()
+;;; in:      A = value, fourbitfadevalue = fade level in the high nibble ($F0 = full)
+;;; out:     A = value with its low nibble faded, high nibble unchanged
+;;; changes: fourbittemp1 (X and Y are preserved)
+;;; needs:   FOURBITFADE (set by getfade/setfade)
 fourbitfade
   sty fourbittemp1
   pha

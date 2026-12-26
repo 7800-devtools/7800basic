@@ -184,5 +184,15 @@ int printimmed (char *);
 int isimmed (char *);
 int isconstantdefined (char *);
 int number (unsigned char);
+void scoredigits (char *value, int *score);
+void checkindexexpressions (char **statement, int first);
+int hasbooleans (char **statement);
+void doboolif (char **statement);
+void negatebool (int n);
+void init_report (void);
+void write_report (char *basicname, char *version);
+char *trimmed (char *text);
+#define REDEF_DIM 1
+#define REDEF_CONST 2
 void header_open (FILE *);
 void header_write (FILE *, char *);

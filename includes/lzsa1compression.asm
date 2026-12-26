@@ -111,6 +111,13 @@ lzsa1modulestart
 
 
 DECOMPRESS_LZSA1_FAST
+;;; lzsa1_unpack - decompress LZSA1 data
+;;; basic:   decompress
+;;; in:      LZSA_SRC_LO/LZSA_SRC_HI = compressed data address, LZSA_DST_LO/LZSA_DST_HI = output
+;;;          buffer address
+;;; out:     -
+;;; changes: A, X, Y, the lzsa_ work variables
+;;; needs:   lzsa1support (set by inccompress/decompress)
 lzsa1_unpack
      ldy #0 ; Initialize source index.
      ldx #0 ; Initialize hi-byte of length.

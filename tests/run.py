@@ -13,6 +13,7 @@ flex (native toolchain), wasmtime (dasm.wasm, or --toolchain wasm), and pixy.
 import argparse
 import concurrent.futures
 import fnmatch
+import hashlib
 import os
 import re
 import shutil
@@ -31,6 +32,8 @@ ASSETS = TESTS / "assets"
 HARNESS_LUA = TESTS / "lib" / "harness.lua"
 SAMPLES = ROOT / "samples"
 SAMPLES_CFG = TESTS / "samples.cfg"
+SIZES = TESTS / "sizes.txt"            # ROM space/capacity baseline (committed)
+ROM_SNAPSHOT = OUT / "rom_snapshot.txt"  # ROM hashes saved by --save-roms (local)
 PIXY = os.environ.get("PIXY", "pixy")
 
 SUITES = ["lang", "input", "screen", "errors"]
@@ -315,14 +318,15 @@ def compile_bas(tc, wd, bas, optimize, sign=True):
             return res
     dasm_out = step("dasm", "dasm", [bas + ".asm", "-I" + inc + "/includes", "-f3", "-l" + bas + ".list.txt",
                                      "-p20", "-s" + bas + ".symbol.txt", "-o" + bas + ".bin"])
+    # run the dasm output through 7800filter, as 7800basic.sh does: it adds the basic-line
+    # hints to errors, and finishes the build report
+    try:
+        r = subprocess.run(tc.argv("7800filter", ["-r", bas]), cwd=wd, input=res.log[-1][1].encode("latin-1"),
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30)
+        res.log[-1] = ("dasm", r.stdout.decode("latin-1"))
+    except subprocess.TimeoutExpired:
+        pass
     if dasm_out is None:
-        # run the dasm output through 7800filter for the basic-line hints
-        try:
-            r = subprocess.run(tc.argv("7800filter", []), cwd=wd, input=res.log[-1][1].encode("latin-1"),
-                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30)
-            res.log[-1] = ("dasm", r.stdout.decode("latin-1"))
-        except subprocess.TimeoutExpired:
-            pass
         return res
     if not (wd / (bas + ".bin")).exists():
         res.stage = "dasm"
@@ -458,6 +462,7 @@ class TestCase:
         self.session = []
         self.compile_error = None
         self.compile_output = []
+        self.report = []
         self.no_run = False
         self.cart = []
         self.skip = None
@@ -502,6 +507,8 @@ class TestCase:
                     self.compile_error = re.compile(arg or ".", re.I | re.M)
                 elif key == "compile-output":
                     self.compile_output.append(re.compile(arg, re.I | re.M))
+                elif key == "report":
+                    self.report.append(re.compile(arg, re.I | re.M))
                 elif key == "no-run":
                     self.no_run = True
                 elif key == "cart":
@@ -574,6 +581,93 @@ def discover_samples():
 
 
 # ---------------------------------------------------------------------------
+# ROM space and capacity
+#
+# Each build reports what's left: ROM space per area/bank/DMA hole, the runtime's
+# reserved area, display objects per zone, stack depth. tests/sizes.txt keeps a
+# baseline of those per test, so an unintended increase in what the runtime or
+# the generated code takes shows up as a failure. Figures named "... used" are
+# better when smaller; all others are better when larger.
+
+MEASURES = [
+    (re.compile(r"(\d+) bytes of ROM space left in (?:the )?(.+?)\.?$"), lambda m: (m.group(2), m.group(1))),
+    (re.compile(r"(\d+) bytes left in (?:the )?(7800basic reserved area)"), lambda m: (m.group(2), m.group(1))),
+    (re.compile(r"(?:(bank #\d+), )?(GFX block #\d+) has (\d+) bytes left"),
+     lambda m: (" ".join(filter(None, (m.group(1), m.group(2)))), m.group(3))),
+    (re.compile(r"allowing (\d+) display objects per zone"), lambda m: ("display objects per zone", m.group(1))),
+    (re.compile(r"stack allowance: *(\d+) nested subroutines"), lambda m: ("stack depth (nested subroutines)", m.group(1))),
+    (re.compile(r"\((\w+) module is using *(\d+) *bytes of ram\)"), lambda m: ("%s RAM used" % m.group(1), m.group(2))),
+]
+
+
+def build_measures(text):
+    """{figure name: value} from a build's output."""
+    out = {}
+    for line in text.splitlines():
+        line = line.strip()
+        for rx, get in MEASURES:
+            m = rx.search(line)
+            if m:
+                name, value = get(m)
+                out[name] = int(value)
+                break
+    return out
+
+
+def read_table(path):
+    """tab-separated "id<TAB>key<TAB>value" lines -> {id: {key: value}}"""
+    table = {}
+    if path.exists():
+        for line in path.read_text().splitlines():
+            if line and not line.startswith("#"):
+                tid, key, value = line.split("\t")
+                table.setdefault(tid, {})[key] = value
+    return table
+
+
+def write_table(path, table, header):
+    lines = header[:]
+    for tid in sorted(table):
+        for key in sorted(table[tid]):
+            lines.append("%s\t%s\t%s" % (tid, key, table[tid][key]))
+    path.write_text("\n".join(lines) + "\n")
+
+
+SIZES_HEADER = [
+    "# ROM space and capacity left in each test's build, from the build output: test, figure, value.",
+    "# run.py fails a test when a figure gets worse than this (less left, or more \"used\").",
+    "# Written by \"python3 tests/run.py -u\"; review the changes it prints before committing.",
+]
+
+
+def check_sizes(o, args):
+    base = args.sizes.get(o.id)
+    if base is None:
+        o.size_status = "new"
+        return
+    for key, value in sorted(o.measures.items()):
+        if key not in base or int(base[key]) == value:
+            continue
+        was = int(base[key])
+        worse = value > was if key.endswith(" used") else value < was
+        if worse and not args.update:
+            o.problems.append("size: %s went from %d to %d (%+d); if that's intended, record it with -u"
+                              % (key, was, value, value - was))
+        elif not worse:
+            o.size_status = "improved"
+
+
+def check_rom(o, args, rom):
+    o.rom_hash = hashlib.sha1(rom.read_bytes()).hexdigest()
+    if args.same_roms:
+        saved = args.snapshot.get(o.id, {}).get("sha1")
+        if saved is None:
+            o.problems.append("no saved ROM for this test in %s (run --save-roms first)" % ROM_SNAPSHOT.relative_to(ROOT))
+        elif saved != o.rom_hash:
+            o.problems.append("ROM differs from the one saved with --save-roms")
+
+
+# ---------------------------------------------------------------------------
 # running one case
 
 
@@ -585,6 +679,9 @@ class Outcome:
         self.problems = []
         self.notes = []
         self.wd = None
+        self.measures = None     # build_measures() of a successful compile
+        self.size_status = None  # "new" (no baseline) or "improved"
+        self.rom_hash = None
 
     @property
     def id(self):
@@ -632,21 +729,40 @@ def run_case(case, optimize, tc, args):
         elif not case.compile_error.search(cr.text()):
             o.problems.append("compile failed in %s, but output doesn't match /%s/:\n%s"
                               % (cr.stage, case.compile_error.pattern, tail(cr.text())))
+        check_report(case, o, tc, wd / (bas + ".report.txt"))
         return finish(o, args)
     if not cr.ok:
         o.problems.append("compile failed in %s:\n%s" % (cr.stage, tail(cr.text())))
         return finish(o, args)
+    check_report(case, o, tc, wd / (bas + ".report.txt"))
     for rx in case.compile_output:
         if not rx.search(cr.text()):
             o.problems.append("compiler output doesn't match /%s/" % rx.pattern)
     m = re.search(r"(\d+) bytes of ROM space left in the main area", cr.text())
     if m:
         o.notes.append("%s bytes free" % m.group(1))
+    o.measures = build_measures(cr.text())
+    if args.check_sizes:
+        check_sizes(o, args)
+    check_rom(o, args, cr.rom)
     if case.no_run:
         return finish(o, args)
 
     run_pixy(case, o, cr, wd, args)
     return finish(o, args)
+
+
+def check_report(case, o, tc, report):
+    # build reports come from the C sources; the shipped .wasm tools may predate them
+    if not case.report or tc.kind != "native":
+        return
+    if not report.exists():
+        o.problems.append("no build report %s" % report.name)
+        return
+    text = report.read_text(errors="replace")
+    for rx in case.report:
+        if not rx.search(text):
+            o.problems.append("build report doesn't match /%s/:\n%s" % (rx.pattern, tail(text, 40)))
 
 
 def tail(text, n=25):
@@ -789,17 +905,29 @@ def main():
     ap.add_argument("-t", "--toolchain", choices=["native", "wasm"], default="native",
                     help="native: build from the C sources (default); wasm: the shipped *.wasm binaries")
     ap.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 2)
-    ap.add_argument("-u", "--update", action="store_true", help="write/refresh golden screenshots")
+    ap.add_argument("-u", "--update", action="store_true",
+                    help="write/refresh golden screenshots and the ROM size baseline (tests/sizes.txt)")
     ap.add_argument("-k", "--keep", action="store_true", help="keep work dirs of passing tests in tests/out")
     ap.add_argument("-v", "--verbose", action="store_true", help="show notes (ROM space left, lint)")
     ap.add_argument("--lint", action="store_true", help="run pixy with --lint and show findings")
     ap.add_argument("-l", "--list", action="store_true", help="list tests and exit")
     ap.add_argument("--no-build", action="store_true", help="don't rebuild the native toolchain")
     ap.add_argument("--sign", action="store_true", help="run 7800sign in every suite (default: samples only)")
+    ap.add_argument("--save-roms", action="store_true",
+                    help="save a hash of every ROM built (to compare against later with --same-roms)")
+    ap.add_argument("--same-roms", action="store_true",
+                    help="fail any test whose ROM differs from the one saved with --save-roms")
     ap.add_argument("--step-timeout", type=int, default=COMPILE_STEP_TIMEOUT,
                     help="seconds before a toolchain step counts as hung (default %(default)s)")
     args = ap.parse_args()
     COMPILE_STEP_TIMEOUT = args.step_timeout
+    if args.save_roms and args.same_roms:
+        die("--save-roms and --same-roms can't be used together")
+    # sizes depend on the compiler as well as the runtime, so they're only checked
+    # against the toolchain built from these sources
+    args.check_sizes = args.toolchain == "native"
+    args.sizes = read_table(SIZES)
+    args.snapshot = read_table(ROM_SNAPSHOT)
 
     cases = discover(args)
     if args.list:
@@ -844,11 +972,59 @@ def main():
         counts[o.status] = counts.get(o.status, 0) + 1
     order = ["PASS", "FAIL", "XFAIL", "XPASS", "SKIP"]
     print("\n" + ", ".join("%d %s" % (counts[k], k.lower()) for k in order if k in counts))
+    report_sizes(results, cases, args)
+    api = ROOT / "runtimeapi.py"
+    if api.exists():
+        r = subprocess.run([sys.executable, str(api), "--check"], stdout=subprocess.PIPE, text=True)
+        if r.returncode:
+            print("warning: " + r.stdout.strip())
+    if args.save_roms:
+        snap = args.snapshot
+        for o in results:
+            if o.rom_hash:
+                snap[o.id] = {"sha1": o.rom_hash}
+        write_table(ROM_SNAPSHOT, snap, ["# ROM hashes saved by run.py --save-roms"])
+        print("saved %d ROM hashes to %s" % (sum(1 for o in results if o.rom_hash), ROM_SNAPSHOT.relative_to(ROOT)))
     bad = sorted(o.id for o in results if o.status in ("FAIL", "XPASS"))
     if bad:
         print("failed: " + " ".join(bad))
         print("work dirs of failures are in %s" % OUT.relative_to(ROOT))
     return 1 if bad else 0
+
+
+def report_sizes(results, cases, args):
+    if not args.check_sizes:
+        return
+    measured = [o for o in results if o.measures is not None]
+    if not args.update:
+        new = sorted(o.id for o in measured if o.size_status == "new")
+        better = sorted(o.id for o in measured if o.size_status == "improved")
+        if new:
+            print("%d tests have no size baseline yet (record with -u): %s" % (len(new), " ".join(new[:8]) + (" ..." if len(new) > 8 else "")))
+        if better:
+            print("%d tests take less space than their baseline (record with -u): %s" % (len(better), " ".join(better[:8]) + (" ..." if len(better) > 8 else "")))
+        return
+    table = args.sizes
+    changes = []
+    for o in measured:
+        old = table.get(o.id, {})
+        now = {k: str(v) for k, v in o.measures.items()}
+        for key in sorted(set(old) | set(now)):
+            if old.get(key) != now.get(key):
+                changes.append("  %-28s %-36s %s -> %s" % (o.id, key, old.get(key, "-"), now.get(key, "-")))
+        table[o.id] = now
+    # a full run also drops tests that no longer exist
+    if not args.patterns and not args.suite:
+        ids = {c.id + s for c in cases for s in ("", " [O]")}
+        for tid in [t for t in table if t not in ids]:
+            changes.append("  %-28s (removed)" % tid)
+            del table[tid]
+    write_table(SIZES, table, SIZES_HEADER)
+    print("size baseline %s: %d figures changed" % (SIZES.relative_to(ROOT), len(changes)))
+    for line in changes[:40]:
+        print(line)
+    if len(changes) > 40:
+        print("  ... (%d more; see git diff %s)" % (len(changes) - 40, SIZES.relative_to(ROOT)))
 
 
 if __name__ == "__main__":

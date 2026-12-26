@@ -48,6 +48,7 @@ extern int ongosub;
 extern int includesfile_already_done;
 extern int fourbitfade_alreadyused;
 extern int numfors;
+extern int forline[50];
 extern int ors;
 extern int numelses;
 extern int numthens;
@@ -269,6 +270,7 @@ int main (int argc, char *argv[])
 
 	printf ("game\n");	// label for start of game
 	init_includes (path);
+	init_report ();
 
 	statement = (char **) malloc (sizeof (char *) * STATEMENTCOUNT);
 	deallocate_mem = statement;
@@ -449,6 +451,12 @@ int main (int argc, char *argv[])
 
 	printf (" \n\n");
 
+	if (numfors)
+	{
+	    line = forline[numfors - 1];	// point the warning at the for
+	    prwarn ("for without next");
+	}
+
 	prout ("7800basic compilation complete.\n");
 	freemem (deallocate_mem);
 	// Explicitly close the main assembly file at the end of each pass.
@@ -460,6 +468,7 @@ int main (int argc, char *argv[])
     }
 
     header_write (header, filename);
+    write_report (backupname, BASIC_VERSION_INFO);
     create_includes (includes_file);
 
     lastrites ();

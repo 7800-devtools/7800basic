@@ -46,7 +46,7 @@ echo "Starting build of $1"
 if [ "$?" -ne "0" ]
  then
   echo "Compilation failed."
-  exit
+  exit 1
 fi
    rm -f "$1.pre"
 if [ "$2" = "-O" ]
@@ -57,11 +57,26 @@ if [ "$2" = "-O" ]
 fi
 
 if [ -r banksetrom.asm ] ; then
-    wasmtime run --dir=. --dir="$bas7800dir"  "$bas7800dir/dasm.wasm" "$bas7800dir/includes/banksetskeleton.asm" -I"$bas7800dir/includes" -f3 -l"banksetrom.list.txt" -p20 -s"banksetrom.symbol.txt" -o"banksetrom.bin" | wasmtime --dir=. --dir="$bas7800dir" "$bas7800dir/7800filter.wasm"
+    wasmtime run --dir=. --dir="$bas7800dir"  "$bas7800dir/dasm.wasm" "$bas7800dir/includes/banksetskeleton.asm" -I"$bas7800dir/includes" -f3 -l"banksetrom.list.txt" -p20 -s"banksetrom.symbol.txt" -o"banksetrom.bin" > banksetrom.dasm.txt
+    DASMSTATUS=$?
+    wasmtime --dir=. --dir="$bas7800dir" "$bas7800dir/7800filter.wasm" < banksetrom.dasm.txt
+    rm -f banksetrom.dasm.txt
+    if [ "$DASMSTATUS" -ne "0" ] ; then
+      echo "Assembly failed."
+      exit 1
+    fi
     wasmtime run --dir=. --dir="$bas7800dir" "$bas7800dir/banksetsymbols.wasm"
 fi
 
-wasmtime run --dir=. --dir="$bas7800dir" "$bas7800dir/dasm.wasm" "$1.asm" -I"$bas7800dir/includes" -f3 -l"$1.list.txt" -p20 -s"$1.symbol.txt" -o"$1.bin" | wasmtime --dir=. --dir="$bas7800dir" "$bas7800dir/7800filter.wasm"
+# dasm's output goes through a file rather than a pipe, so its exit status isn't lost
+wasmtime run --dir=. --dir="$bas7800dir" "$bas7800dir/dasm.wasm" "$1.asm" -I"$bas7800dir/includes" -f3 -l"$1.list.txt" -p20 -s"$1.symbol.txt" -o"$1.bin" > "$1.dasm.txt"
+DASMSTATUS=$?
+wasmtime --dir=. --dir="$bas7800dir" "$bas7800dir/7800filter.wasm" -r "$1" < "$1.dasm.txt"
+rm -f "$1.dasm.txt"
+if [ "$DASMSTATUS" -ne "0" ] ; then
+  echo "Assembly failed."
+  exit 1
+fi
 
 wasmtime run --dir=. --dir="$bas7800dir" "$bas7800dir/7800sign.wasm" -w "$1.bin"
 

@@ -1264,3 +1264,46 @@ PLOTSP4 = 1 ; ensure we use 4 byte sprites
         echo " The Size of",.NAME,"is:",[* - {1}]d,[* - {2}]d,"bytes."
   ENDM
 
+
+;-----------------------------------------------------------------------------
+; Macros for calling runtime routines from hand-written assembly. Each expands to
+; the same argument setup the compiler generates for the statement, then the jsr,
+; so they cost nothing unless used. An argument is any operand: "#76" for a
+; constant, "shipx" for a variable. The routines are described in
+; docs/runtime_api.md.
+
+ ; CALLPLOTSPRITE graphic, palette, x, y
+ ;   plotsprite: graphic is an incgraphic name, palette a constant 0-7
+ MAC CALLPLOTSPRITE
+ lda #<{1}
+ sta temp1
+ lda #>{1}
+ sta temp2
+ lda #(({2}<<5)|{1}_width_twoscompliment)
+ sta temp3
+ lda {3}
+ sta temp4
+ lda {4}
+ sta temp5
+ lda #({1}_mode|%01000000)
+ sta temp6
+ jsr plotsprite
+ ENDM
+
+ ; CALLPLOTCHARS charactermap, palette, width, x, zone
+ ;   plotcharacters: charactermap is the address of the character indexes (an
+ ;   alphadata label, or RAM), palette and width (1-32 characters) are constants,
+ ;   zone is the zone number. Uses the characterset's mode (charactermode).
+ MAC CALLPLOTCHARS
+ lda #<{1}
+ sta temp1
+ lda #>{1}
+ sta temp2
+ lda #(({2}<<5)|((0-{3})&31))
+ sta temp3
+ lda {4}
+ sta temp4
+ lda {5}
+ sta temp5
+ jsr plotcharacters
+ ENDM

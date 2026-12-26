@@ -2,6 +2,13 @@
 
  ifconst PLOTSP4
 
+;;; plotsprite4 - plotsprite with a 4-byte display list entry (no mode byte)
+;;; basic:   plotsprite4 (PLOTSPRITE4 inlines its own copy)
+;;; in:      as plotsprite, without temp6: the sprite uses the mode of the last 5-byte entry
+;;; out:     -
+;;; changes: as plotsprite
+;;; needs:   PLOTSP4 (set by plotsprite4)
+;;; notes:   the width is limited to 31 bytes.
 plotsprite4
      ifnconst NODRAWWAIT
          ifconst DOUBLEBUFFER

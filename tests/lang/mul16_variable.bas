@@ -1,5 +1,4 @@
  rem @desc 16-bit multiplication with ** by a variable (mul16 routine) matches the constant form
- rem @xfail mul16 in std_routines.asm returns the high byte in A and the low byte in temp1, the reverse of the inline ** code and of its own comment
  rem @expect c = $90
  rem @expect d = $01
  rem @expect g = $10

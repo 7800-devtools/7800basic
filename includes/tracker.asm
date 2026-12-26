@@ -319,6 +319,13 @@ clearsongmemoryloop3
 	bpl clearsongmemoryloop3
 	rts
 
+;;; setsongchannels - start a song for the TIA music tracker
+;;; basic:   playsong
+;;; in:      songpointerlo/songpointerhi = the song's channel table (playsong also sets songtempo)
+;;; out:     -
+;;; changes: A, X, Y
+;;; needs:   MUSICTRACKER (set by "set trackersupport basic")
+;;; notes:   clears the song state first (clearsongmemory).
 setsongchannels
 	jsr clearsongmemory
 	ldy #7
