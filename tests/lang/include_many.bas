@@ -1,0 +1,37 @@
+ rem @desc 24 includes with 1536 characters of file names (the include list used to be a fixed 1000-byte buffer)
+ rem @expect a = 1 12 24
+ rem @expect d = 4
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_01.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_02.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_03.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_04.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_05.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_06.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_07.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_08.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_09.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_10.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_11.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_12.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_13.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_14.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_15.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_16.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_17.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_18.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_19.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_20.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_21.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_22.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_23.asm
+ include include_many_a_long_file_name_to_overflow_the_old_buffer_24.asm
+ rem ** a for loop after the includes: the old buffer overflowed into the for-loop tables
+ d = 0
+ for x = 1 to 4
+ d = d + 1
+ next
+ a = incmany01[0]
+ b = incmany12[0]
+ c = incmany24[0]
+testdone
+ goto testdone

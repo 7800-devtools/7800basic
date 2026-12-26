@@ -47,7 +47,8 @@ char redefined_variables[80000][100];
 
 char includespath[500];
 char incbasepath[500];
-char user_includes[1000];
+char *user_includes = NULL;
+size_t user_includes_size = 0;
 
 char forvar[50][50];
 char forlabel[50][50];
@@ -102,6 +103,7 @@ int branchtargetnumber = 0;
 
 int smartbranching = 1;
 int banksetrom = 0;
+int bankramrom = 0;
 int collisionwrap = 1;
 int romat4k = 0;
 int bankcount = 0;
@@ -1001,39 +1003,39 @@ void set_romsize (char *size)
 	prerror ("rom size was specified more than once.");
     romsize_already_set = 1;
 
-    if (!strncmp (size, "32k\0", 3))
+    if (!strncasecmp (size, "32k\0", 3))
     {
 	romsize = 32;
 	strcpy (redefined_variables[numredefvars++], "ROM32K = 1");
-	if (strncmp (size + 3, "RAM", 3) == 0)
+	if (strncasecmp (size + 3, "RAM", 3) == 0)
 	{
 	    append_a78info ("set ram@4000");
 	    strcpy (redefined_variables[numredefvars++], "SGRAM = 1");
 	}
     }
 
-    else if (!strncmp (size, "16k\0", 3))
+    else if (!strncasecmp (size, "16k\0", 3))
     {
 	romsize = 16;
 	strcpy (redefined_variables[numredefvars++], "ROM16K = 1");
     }
-    else if (!strncmp (size, "8k\0", 2))
+    else if (!strncasecmp (size, "8k\0", 2))
     {
 	romsize = 8;
 	strcpy (redefined_variables[numredefvars++], "ROM8K = 1");
     }
 
-    else if (!strncmp (size, "48k\0", 3))
+    else if (!strncasecmp (size, "48k\0", 3))
     {
 	romsize = 48;
 	strcpy (redefined_variables[numredefvars++], "ROM48K = 1");
     }
-    else if (!strncmp (size, "52k\0", 3))
+    else if (!strncasecmp (size, "52k\0", 3))
     {
 	romsize = 52;
 	strcpy (redefined_variables[numredefvars++], "ROM52K = 1");
     }
-    else if (!strncmp (size, "144k\0", 4))
+    else if (!strncasecmp (size, "144k\0", 4))
     {
 	romsize = 144;
 	strcpy (redefined_variables[numredefvars++], "ROM144K = 1");
@@ -1045,7 +1047,7 @@ void set_romsize (char *size)
 	append_a78info ("set supergame");
 	append_a78info ("set rom@4000");
     }
-    else if (!strncmp (size, "128k\0", 4))
+    else if (!strncasecmp (size, "128k\0", 4))
     {
 	romsize = 128;
 	strcpy (redefined_variables[numredefvars++], "ROM128K = 1");
@@ -1053,13 +1055,14 @@ void set_romsize (char *size)
 	bankcount = 8;
 	currentbank = 0;
 	append_a78info ("set supergame");
-	if (strncmp (size + 4, "BANKRAM", 7) == 0)
+	if (strncasecmp (size + 4, "BANKRAM", 7) == 0)
 	{
 	    append_a78info ("set bankram");
 	    strcpy (redefined_variables[numredefvars++], "SGRAM = 1");
 	    strcpy (redefined_variables[numredefvars++], "BANKRAM = 1");
+	    bankramrom = 1;
 	}
-	else if (strncmp (size + 4, "RAM", 3) == 0)
+	else if (strncasecmp (size + 4, "RAM", 3) == 0)
 	{
 	    if (banksetrom)
 		append_a78info ("set hram@4000");
@@ -1068,7 +1071,7 @@ void set_romsize (char *size)
 	    strcpy (redefined_variables[numredefvars++], "SGRAM = 1");
 	}
     }
-    else if (!strncmp (size, "256k\0", 4))
+    else if (!strncasecmp (size, "256k\0", 4))
     {
 	romsize = 256;
 	strcpy (redefined_variables[numredefvars++], "ROM256K = 1");
@@ -1076,13 +1079,14 @@ void set_romsize (char *size)
 	bankcount = 16;
 	currentbank = 0;
 	append_a78info ("set supergame");
-	if (strncmp (size + 4, "BANKRAM", 7) == 0)
+	if (strncasecmp (size + 4, "BANKRAM", 7) == 0)
 	{
 	    append_a78info ("set bankram");
 	    strcpy (redefined_variables[numredefvars++], "SGRAM = 1");
 	    strcpy (redefined_variables[numredefvars++], "BANKRAM = 1");
+	    bankramrom = 1;
 	}
-	else if (strncmp (size + 4, "RAM", 3) == 0)
+	else if (strncasecmp (size + 4, "RAM", 3) == 0)
 	{
 	    if (banksetrom)
 		append_a78info ("set hram@4000");
@@ -1093,7 +1097,7 @@ void set_romsize (char *size)
 	else
 	    append_a78info ("set supergame");
     }
-    else if (!strncmp (size, "272k\0", 4))
+    else if (!strncasecmp (size, "272k\0", 4))
     {
 	romsize = 272;
 	strcpy (redefined_variables[numredefvars++], "ROM272K = 1");
@@ -1105,7 +1109,7 @@ void set_romsize (char *size)
 	append_a78info ("set supergame");
 	append_a78info ("set rom@4000");
     }
-    else if (!strncmp (size, "512k\0", 4))
+    else if (!strncasecmp (size, "512k\0", 4))
     {
 	romsize = 512;
 	strcpy (redefined_variables[numredefvars++], "ROM512K = 1");
@@ -1113,13 +1117,14 @@ void set_romsize (char *size)
 	bankcount = 32;
 	currentbank = 0;
 	append_a78info ("set supergame");
-	if (strncmp (size + 4, "BANKRAM", 7) == 0)
+	if (strncasecmp (size + 4, "BANKRAM", 7) == 0)
 	{
 	    append_a78info ("set bankram");
 	    strcpy (redefined_variables[numredefvars++], "SGRAM = 1");
 	    strcpy (redefined_variables[numredefvars++], "BANKRAM = 1");
+	    bankramrom = 1;
 	}
-	else if (strncmp (size + 4, "RAM", 3) == 0)
+	else if (strncasecmp (size + 4, "RAM", 3) == 0)
 	{
 	    append_a78info ("set supergameram");
 	    strcpy (redefined_variables[numredefvars++], "SGRAM = 1");
@@ -1127,7 +1132,7 @@ void set_romsize (char *size)
 	else
 	    append_a78info ("set supergame");
     }
-    else if (!strncmp (size, "528k\0", 4))
+    else if (!strncasecmp (size, "528k\0", 4))
     {
 	romsize = 528;
 	strcpy (redefined_variables[numredefvars++], "ROM528K = 1");
@@ -4954,6 +4959,13 @@ void add_includes (char *myinclude)
 {
     if (includesfile_already_done)
 	prwarn ("include ignored (includes should typically precede other statements)");
+    if (strlen (user_includes) + strlen (myinclude) + 2 > user_includes_size)
+    {
+	user_includes_size = (strlen (user_includes) + strlen (myinclude) + 2) * 2;
+	user_includes = realloc (user_includes, user_includes_size);
+	if (user_includes == NULL)
+	    prerror ("out of memory for include %s", myinclude);
+    }
     strcat (user_includes, myinclude);
     strcat (user_includes, "\n");
 }
@@ -4980,6 +4992,13 @@ void init_includes (char *path)
 	strcpy (includespath, path);
     else
 	includespath[0] = '\0';
+    if (user_includes == NULL)
+    {
+	user_includes_size = 1000;
+	user_includes = malloc (user_includes_size);
+	if (user_includes == NULL)
+	    prerror ("out of memory for includes");
+    }
     user_includes[0] = '\0';
 }
 
@@ -10668,6 +10687,9 @@ void loadrambank (char **statement)
 
     assertminimumargs (statement, "loadrambank", 1);
 
+    if (!bankramrom)
+	prerror ("loadrambank requires a BANKRAM romsize (128kBANKRAM, 256kBANKRAM or 512kBANKRAM)");
+
     if (!strncmp (statement[2], "bank", 4))
     {
 	anotherbank = strictatoi (statement[2] + 4);
@@ -10924,18 +10946,18 @@ void set (char **statement)
 	else
 	    prerror ("set TV using invalid TV type");
     }
-    else if (!strncmp (statement[2], "smartbranching\0", 14))
+    else if (!strncasecmp (statement[2], "smartbranching\0", 14))
     {
 	assertminimumargs (statement, "set smartbranching", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	    smartbranching = 1;
 	else
 	    smartbranching = 0;
     }
-    else if (!strncmp (statement[2], "collisionwrap\0", 13))
+    else if (!strncasecmp (statement[2], "collisionwrap\0", 13))
     {
 	assertminimumargs (statement, "set collisionwrap", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "collisionwrap = 1");
 	    collisionwrap = 1;
@@ -10943,66 +10965,66 @@ void set (char **statement)
 	else
 	    collisionwrap = 0;
     }
-    else if (!strncmp (statement[2], "romsize\0", 7))
+    else if (!strncasecmp (statement[2], "romsize\0", 7))
     {
 	assertminimumargs (statement, "set romsize", 1);
 	set_romsize (statement[3]);
     }
-    else if (!strncmp (statement[2], "dumpgraphics\0", 12))
+    else if (!strncasecmp (statement[2], "dumpgraphics\0", 12))
     {
 	assertminimumargs (statement, "set dumpgraphics", 1);
 	removeCR (statement[3]);	//remove CR if present
 	dumpgraphics = 1;
 	dumpgraphicsaddr = strictatoi (statement[3]);
     }
-    else if (!strncmp (statement[2], "bankset\0", 7))
+    else if (!strncasecmp (statement[2], "bankset\0", 7))
     {
 	assertminimumargs (statement, "set bankset", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "BANKSETROM = 1");
 	    banksetrom = 1;
 	    append_a78info ("set bankset");
 	}
     }
-    else if (!strncmp (statement[2], "softresetpause\0", 15))
+    else if (!strncasecmp (statement[2], "softresetpause\0", 15))
     {
 	assertminimumargs (statement, "set softresetpause", 1);
-	if (!strncmp (statement[3], "off", 3))
+	if (!strncasecmp (statement[3], "off", 3))
 	    strcpy (redefined_variables[numredefvars++], "SOFTRESETASPAUSEOFF = 1");
     }
-    else if (!strncmp (statement[2], "snes0pause\0", 10))
+    else if (!strncasecmp (statement[2], "snes0pause\0", 10))
     {
 	assertminimumargs (statement, "set snes0pause", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	    strcpy (redefined_variables[numredefvars++], "SNES0PAUSE = 1");
     }
-    else if (!strncmp (statement[2], "snes1pause\0", 10))
+    else if (!strncasecmp (statement[2], "snes1pause\0", 10))
     {
 	assertminimumargs (statement, "set snes1pause", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	    strcpy (redefined_variables[numredefvars++], "SNES1PAUSE = 1");
     }
-    else if (!strncmp (statement[2], "snes#pause\0", 10))
+    else if (!strncasecmp (statement[2], "snes#pause\0", 10))
     {
 	assertminimumargs (statement, "set snes#pause", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	    strcpy (redefined_variables[numredefvars++], "SNESNPAUSE = 1");
     }
-    else if (!strncmp (statement[2], "7800GDmenuoff\0", 13))
+    else if (!strncasecmp (statement[2], "7800GDmenuoff\0", 13))
     {
 	assertminimumargs (statement, "set 7800GDmenuoff", 1);
-	if (!strncmp (statement[3], "0", 1))
+	if (!strncasecmp (statement[3], "0", 1))
 	    append_a78info ("set mega78001");
-	if (!strncmp (statement[3], "1", 1))
+	if (!strncasecmp (statement[3], "1", 1))
 	    append_a78info ("set mega78002");
-	if (!strncmp (statement[3], "all", 3))
+	if (!strncasecmp (statement[3], "all", 3))
         {
 	    append_a78info ("set mega78001");
 	    append_a78info ("set mega78002");
         }
     }
-    else if (!strncmp (statement[2], "7800header\0", 10))
+    else if (!strncasecmp (statement[2], "7800header\0", 10))
     {
 	assertminimumargs (statement, "set 7800header", 1);
         char *settingstr=statement[3];
@@ -11025,56 +11047,56 @@ void set (char **statement)
         }
 	append_a78info (settingstr);
     }
-    else if (!strncmp (statement[2], "multibuttonpause\0", 16))
+    else if (!strncasecmp (statement[2], "multibuttonpause\0", 16))
     {
 	assertminimumargs (statement, "set multibuttonpause", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
         {
             if (!multibutton)
 	        prerror ("\"set multibuttonpause\" requires multibutton support.");
 	    strcpy (redefined_variables[numredefvars++], "MULTIBUTTONPAUSE = 1");
         }
     }
-    else if (!strncmp (statement[2], "basepath\0", 7))
+    else if (!strncasecmp (statement[2], "basepath\0", 7))
     {
 	assertminimumargs (statement, "set basepath", 1);
 	removeCR (statement[3]);	//remove CR from the filename, if present
 	strcpy (incbasepath, statement[3]);
     }
-    else if (!strncmp (statement[2], "avoxvoice\0", 9))
+    else if (!strncasecmp (statement[2], "avoxvoice\0", 9))
     {
 	assertminimumargs (statement, "set avoxvoice", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "AVOXVOICE = 1");
 	}
     }
-    else if (!strncmp (statement[2], "pausesilence\0", 12))
+    else if (!strncasecmp (statement[2], "pausesilence\0", 12))
     {
 	assertminimumargs (statement, "set pausesilence", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "PAUSESILENT = 1");
 	}
     }
-    else if (!strncmp (statement[2], "plotvaluepage\0", 13))
+    else if (!strncasecmp (statement[2], "plotvaluepage\0", 13))
     {
 	assertminimumargs (statement + 1, "set plotvaluepage", 1);	//+1 to skip "dlmemory"
 	removeCR (statement[3]);	//remove CR from the value, if present
 	sprintf (redefined_variables[numredefvars++], "PLOTVALUEPAGE = %s", statement[3]);
     }
-    else if (!strncmp (statement[2], "extradlmemory\0", 13))
+    else if (!strncasecmp (statement[2], "extradlmemory\0", 13))
     {
 	assertminimumargs (statement, "set extradlmemory", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "EXTRADLMEMORY = 1");
 	}
     }
-    else if (!strncmp (statement[2], "multibutton\0", 11))
+    else if (!strncasecmp (statement[2], "multibutton\0", 11))
     {
 	assertminimumargs (statement, "set multibutton", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
             multibutton = 1;
 	    strcpy (redefined_variables[numredefvars++], "MULTIBUTTON = 1");
@@ -11085,28 +11107,28 @@ void set (char **statement)
 	    sprintf (constants[numconstants++], "SNES2ATARISUPPORT");
 	}
     }
-    else if (!strncmp (statement[2], "tallsprite\0", 10))
+    else if (!strncasecmp (statement[2], "tallsprite\0", 10))
     {
 	assertminimumargs (statement, "set tallsprite", 1);
-	if (!strncmp (statement[3], "off", 3))
+	if (!strncasecmp (statement[3], "off", 3))
 	    tallspritemode = 0;
-	else if (!strncmp (statement[3], "on", 2))
+	else if (!strncasecmp (statement[3], "on", 2))
 	    tallspritemode = 1;
-	else if (!strncmp (statement[3], "spritesheet", 11))
+	else if (!strncasecmp (statement[3], "spritesheet", 11))
 	    tallspritemode = 2;
     }
-    else if (!strncmp (statement[2], "deprecated", 10))
+    else if (!strncasecmp (statement[2], "deprecated", 10))
     {
-	if (!strncmp (statement[3], "frameheight", 11))
+	if (!strncasecmp (statement[3], "frameheight", 11))
 	    deprecatedframeheight = 1;
-	if (!strncmp (statement[3], "160bindexes", 11))
+	if (!strncasecmp (statement[3], "160bindexes", 11))
 	    deprecated160bindexes = 1;
-	if (!strncmp (statement[3], "boxcollision", 12))
+	if (!strncasecmp (statement[3], "boxcollision", 12))
 	    deprecatedboxcollision = 1;
-	if (!strncmp (statement[3], "onepass", 7))
+	if (!strncasecmp (statement[3], "onepass", 7))
 	    maxpasses = 1;
     }
-    else if (!strncmp (statement[2], "dlmemory\0", 8))
+    else if (!strncasecmp (statement[2], "dlmemory\0", 8))
     {
 	assertminimumargs (statement + 1, "set dlmemory", 2);	//+1 to skip "dlmemory"
 	removeCR (statement[4]);	//remove CR if present
@@ -11118,16 +11140,16 @@ void set (char **statement)
 	    printf ("DLMEMEND   = %s\n", statement[4]);
 	}
     }
-    else if (!strncmp (statement[2], "tightpackborder", 15))
+    else if (!strncasecmp (statement[2], "tightpackborder", 15))
     {
 	assertminimumargs (statement + 1, "set tightpackborder", 1);
 	removeCR (statement[3]);	//remove CR if present
-	if (!strncmp (statement[3], "top", 3))
+	if (!strncasecmp (statement[3], "top", 3))
             TIGHTPACKBORDER = 0xEFFF;
 	else
             TIGHTPACKBORDER = strictatoi (statement[3]);
     }
-    else if (!strncmp (statement[2], "hssupport\0", 10))
+    else if (!strncasecmp (statement[2], "hssupport\0", 10))
     {
 	assertminimumargs (statement, "set hssupport", 1);
 	removeCR (statement[3]);	//remove CR from the filename, if present
@@ -11150,14 +11172,14 @@ void set (char **statement)
 	}
 
     }
-    else if (!strncmp (statement[2], "hsdifficultytext", 16))
+    else if (!strncasecmp (statement[2], "hsdifficultytext", 16))
     {
 	FILE *outfile;
 	int s = 0, t = 0, strindex = 3, c;
 
 	assertminimumargs (statement, "hsdifficultytext off", 1);
 	removeCR (statement[3]);	//remove CR from the name
-	if (strcmp (statement[3], "off") == 0)
+	if (strcasecmp (statement[3], "off") == 0)
 	{
 	    strcpy (redefined_variables[numredefvars++], "HSNOLEVELNAMES = 1");
 	    return;
@@ -11260,21 +11282,21 @@ void set (char **statement)
 	fclose (outfile);
 
     }
-    else if (!strncmp (statement[2], "hscolorbase", 12))
+    else if (!strncasecmp (statement[2], "hscolorbase", 12))
     {
 	assertminimumargs (statement, "set hscolorbase", 1);
 	int hscolorval;
 	hscolorval = strictatoi (statement[3]);
 	sprintf (redefined_variables[numredefvars++], "HSCOLORCHASESTART = %d", hscolorval);
     }
-    else if (!strncmp (statement[2], "hsseconds", 10))
+    else if (!strncasecmp (statement[2], "hsseconds", 10))
     {
 	assertminimumargs (statement, "set hsseconds", 1);
 	int hsseconds;
 	hsseconds = strictatoi (statement[3]);
 	sprintf (redefined_variables[numredefvars++], "HSSECONDS = %d", hsseconds);
     }
-    else if (!strncmp (statement[2], "hsscoresize", 11))
+    else if (!strncasecmp (statement[2], "hsscoresize", 11))
     {
 	assertminimumargs (statement, "set hsscoresize", 1);
 	int hsscoresize;
@@ -11284,7 +11306,7 @@ void set (char **statement)
 	sprintf (redefined_variables[numredefvars++], "HSSCORESIZE = %d", hsscoresize);
     }
 
-    else if (!strncmp (statement[2], "hsgamename", 10))
+    else if (!strncasecmp (statement[2], "hsgamename", 10))
     {
 	assertminimumargs (statement, "set hsgamename", 1);
 
@@ -11372,7 +11394,7 @@ void set (char **statement)
 	fclose (outfile);
 
     }
-    else if (!strncmp (statement[2], "hsgameranks", 11))
+    else if (!strncasecmp (statement[2], "hsgameranks", 11))
     {
 	FILE *outfile;
 	int s = 0, t = 0, strindex = 3, c;
@@ -11507,72 +11529,72 @@ void set (char **statement)
 
     }
 
-    else if (!strncmp (statement[2], "tiasfx", 6))
+    else if (!strncasecmp (statement[2], "tiasfx", 6))
     {
 	assertminimumargs (statement, "set tiasfx", 1);
-	if (!strncmp (statement[3], "mono", 4))
+	if (!strncasecmp (statement[3], "mono", 4))
 	{
 	    strcpy (redefined_variables[numredefvars++], "TIASFXMONO = 1");
 	}
     }
-    else if (!strncmp (statement[2], "xm", 2))
+    else if (!strncasecmp (statement[2], "xm", 2))
     {
 	assertminimumargs (statement, "set xm", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    append_a78info ("set xm");
 	}
     }
-    else if (!strncmp (statement[2], "trackersupport", 14))
+    else if (!strncasecmp (statement[2], "trackersupport", 14))
     {
 	assertminimumargs (statement, "set trackersupport", 1);
-	if (!strncmp (statement[3], "basic", 5))
+	if (!strncasecmp (statement[3], "basic", 5))
 	{
 	    strcpy (redefined_variables[numredefvars++], "MUSICTRACKER = 1");
 	}
-	else if (!strncmp (statement[3], "rmt", 3))
+	else if (!strncasecmp (statement[3], "rmt", 3))
 	{
 	    strcpy (redefined_variables[numredefvars++], "RMT = 1");
 	}
     }
-    else if (!strncmp (statement[2], "rmtvolume", 9))
+    else if (!strncasecmp (statement[2], "rmtvolume", 9))
     {
 	assertminimumargs (statement, "set rmtvolume", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "RMTVOLUME = 1");
 	    strcpy (redefined_variables[numredefvars++], "FOURBITFADE = 1");
 	}
     }
-    else if (!strncmp (statement[2], "rmtspeed", 8))
+    else if (!strncasecmp (statement[2], "rmtspeed", 8))
     {
 	assertminimumargs (statement, "set rmtspeed", 1);
-	if (!strncmp (statement[3], "pal", 3))
+	if (!strncasecmp (statement[3], "pal", 3))
 	    strcpy (redefined_variables[numredefvars++], "RMTPALSPEED = 1");
-	if (!strncmp (statement[3], "off", 3))
+	if (!strncasecmp (statement[3], "off", 3))
 	    strcpy (redefined_variables[numredefvars++], "RMTOFFSPEED = 1");
     }
-    else if (!strncmp (statement[2], "tiavolume", 9))
+    else if (!strncasecmp (statement[2], "tiavolume", 9))
     {
 	assertminimumargs (statement, "set tiavolume", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "TIAVOLUME = 1");
 	    strcpy (redefined_variables[numredefvars++], "FOURBITFADE = 1");
 	}
     }
-    else if (!strncmp (statement[2], "fourbitfade", 11))
+    else if (!strncasecmp (statement[2], "fourbitfade", 11))
     {
 	assertminimumargs (statement, "set fourbitfade", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "FOURBITFADE = 1");
 	}
     }
-    else if (!strncmp (statement[2], "pokeysupport", 12))
+    else if (!strncasecmp (statement[2], "pokeysupport", 12))
     {
 	assertminimumargs (statement, "set pokeysupport", 1);
-	if (strncmp (statement[3], "off", 3))
+	if (strncasecmp (statement[3], "off", 3))
 	{
 	    strcpy (redefined_variables[numredefvars++], "pokeysupport = 1");
 	    sprintf (constants[numconstants++], "PAUDF0");
@@ -11587,25 +11609,25 @@ void set (char **statement)
 	    sprintf (constants[numconstants++], "PRANDOM");
 	    sprintf (constants[numconstants++], "PSKCTL");
 
-	    if ((!strncmp (statement[3], "on", 2)) || (!strncmp (statement[3], "auto", 4)))
+	    if ((!strncasecmp (statement[3], "on", 2)) || (!strncasecmp (statement[3], "auto", 4)))
 	    {
 		strcpy (redefined_variables[numredefvars++], "pokeysupport = 1");
 		append_a78info ("set pokey@450");
 		prwarn ("pokey autodetection is deprecated.");
 	    }
-	    else if (!strncmp (statement[3], "$450", 4))
+	    else if (!strncasecmp (statement[3], "$450", 4))
 	    {
 		strcpy (redefined_variables[numredefvars++], "pokeysupport = 1");
 		strcpy (redefined_variables[numredefvars++], "pokeyaddress = $450");
 		append_a78info ("set pokey@450");
 	    }
-	    else if (!strncmp (statement[3], "$800", 4))
+	    else if (!strncasecmp (statement[3], "$800", 4))
 	    {
 		strcpy (redefined_variables[numredefvars++], "pokeysupport = 1");
 		strcpy (redefined_variables[numredefvars++], "pokeyaddress = $800");
 		append_a78info ("set pokey@800");
 	    }
-	    else if (!strncmp (statement[3], "$4000", 5))
+	    else if (!strncasecmp (statement[3], "$4000", 5))
 	    {
 		strcpy (redefined_variables[numredefvars++], "pokeysupport = 1");
 		strcpy (redefined_variables[numredefvars++], "pokeyaddress = $4000");
@@ -11619,78 +11641,78 @@ void set (char **statement)
 	}
 
     }
-    else if (!strncmp (statement[2], "pokeysfxsupport", 14))
+    else if (!strncasecmp (statement[2], "pokeysfxsupport", 14))
     {
 	assertminimumargs (statement, "set pokeysfxsupport", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "pokeysfxsupport = 1");
 	}
     }
-    else if (!strncmp (statement[2], "hscsupport", 10))
+    else if (!strncasecmp (statement[2], "hscsupport", 10))
     {
 	assertminimumargs (statement, "set hscsupport", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    append_a78info ("set hsc");
 	}
     }
 
-    else if (!strncmp (statement[2], "doublewide", 10))
+    else if (!strncasecmp (statement[2], "doublewide", 10))
     {
 	assertminimumargs (statement, "set doublewide", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "DOUBLEWIDE = 1");
 	    doublewide = 1;
 	}
     }
-    else if (!strncmp (statement[2], "plotvalueonscreen", 17))
+    else if (!strncasecmp (statement[2], "plotvalueonscreen", 17))
     {
 	assertminimumargs (statement, "set plotvalueonscreen", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "plotvalueonscreen = 1");
 	}
     }
-    else if (!strncmp (statement[2], "frameskipfix", 12))
+    else if (!strncasecmp (statement[2], "frameskipfix", 12))
     {
 	assertminimumargs (statement, "set frameskipfix", 1);
-	if ((!strncmp (statement[3], "on", 2)) || (!strncmp (statement[3], "strong", 5)))
+	if ((!strncasecmp (statement[3], "on", 2)) || (!strncasecmp (statement[3], "strong", 5)))
 	{
 	    strcpy (redefined_variables[numredefvars++], "FRAMESKIPGLITCHFIX = 1");
 	}
-	if (!strncmp (statement[3], "weak", 4))
+	if (!strncasecmp (statement[3], "weak", 4))
 	{
 	    strcpy (redefined_variables[numredefvars++], "FRAMESKIPGLITCHFIXWEAK = 1");
 	}
     }
-    else if (!strncmp (statement[2], "twobuttonrequired", 17))
+    else if (!strncasecmp (statement[2], "twobuttonrequired", 17))
     {
 	assertminimumargs (statement, "set twobuttonrequired", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "TWOBUTTONREQUIRED = 1");
 	}
     }
-    else if (!strncmp (statement[2], "zoneprotection", 14))
+    else if (!strncasecmp (statement[2], "zoneprotection", 14))
     {
 	assertminimumargs (statement, "set zoneprotection", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "CHECKOVERWRITE = 1");
 	}
     }
 
-    else if (!strncmp (statement[2], "pauseroutine", 12))
+    else if (!strncasecmp (statement[2], "pauseroutine", 12))
     {
 	assertminimumargs (statement, "set pauseroutine", 1);
-	if (!strncmp (statement[3], "off", 3))
+	if (!strncasecmp (statement[3], "off", 3))
 	{
 	    strcpy (redefined_variables[numredefvars++], "pauseroutineoff = 1");
 	}
     }
-    else if (!strncmp (statement[2], "paddlerange", 11))
+    else if (!strncasecmp (statement[2], "paddlerange", 11))
     {
 	assertminimumargs (statement, "set paddlerange", 1);
 	char outstr[256];
@@ -11700,23 +11722,23 @@ void set (char **statement)
 	sprintf (outstr, "PADDLERANGE = %d", value);
 	strcpy (redefined_variables[numredefvars++], outstr);
     }
-    else if (!strncmp (statement[2], "paddlepair", 10))
+    else if (!strncasecmp (statement[2], "paddlepair", 10))
     {
 	assertminimumargs (statement, "set paddlepair", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "TWOPADDLESUPPORT = 1");
 	}
     }
-    else if (!strncmp (statement[2], "paddlescalex2", 13))
+    else if (!strncasecmp (statement[2], "paddlescalex2", 13))
     {
 	assertminimumargs (statement, "set paddlescalex2", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "PADDLESCALEX2 = 1");
 	}
     }
-    else if (!strncmp (statement[2], "mousetime", 9))
+    else if (!strncasecmp (statement[2], "mousetime", 9))
     {
 	assertminimumargs (statement, "set mousetime", 1);
 	char outstr[256];
@@ -11726,15 +11748,15 @@ void set (char **statement)
 	sprintf (outstr, "MOUSETIME = %d", value);
 	strcpy (redefined_variables[numredefvars++], outstr);
     }
-    else if (!strncmp (statement[2], "mousexonly", 10))
+    else if (!strncasecmp (statement[2], "mousexonly", 10))
     {
 	assertminimumargs (statement, "set mousexonly", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "MOUSEXONLY = 1");
 	}
     }
-    else if (!strncmp (statement[2], "traktime", 9))
+    else if (!strncasecmp (statement[2], "traktime", 9))
     {
 	assertminimumargs (statement, "set traktime", 1);
 	char outstr[256];
@@ -11744,29 +11766,29 @@ void set (char **statement)
 	sprintf (outstr, "TRAKTIME = %d", value);
 	strcpy (redefined_variables[numredefvars++], outstr);
     }
-    else if (!strncmp (statement[2], "trakxonly", 10))
+    else if (!strncasecmp (statement[2], "trakxonly", 10))
     {
 	assertminimumargs (statement, "set trakxonly", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "TRAKXONLY = 1");
 	}
     }
-    else if (!strncmp (statement[2], "drivingboost", 12))
+    else if (!strncasecmp (statement[2], "drivingboost", 12))
     {
 	assertminimumargs (statement, "set drivingboost", 1);
-	if (!strncmp (statement[3], "on", 2))
+	if (!strncasecmp (statement[3], "on", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "DRIVINGBOOST = 1");
 	}
     }
-    else if (!strncmp (statement[2], "backupstyle", 11))
+    else if (!strncasecmp (statement[2], "backupstyle", 11))
     {
 	assertminimumargs (statement, "set backupstyle", 1);
-	if (!strncmp (statement[3], "single", 6))
+	if (!strncasecmp (statement[3], "single", 6))
             SetBackupStyle(BACKUPSTYLE_SINGLE);
     }
-    else if (!strncmp (statement[2], "backupfile", 10))
+    else if (!strncasecmp (statement[2], "backupfile", 10))
     {
         if (!backupflag)
         {
@@ -11792,18 +11814,18 @@ void set (char **statement)
             backupthisfile(backupname);
         }
     }
-    else if (!strncmp (statement[2], "screenheight", 12))
+    else if (!strncasecmp (statement[2], "screenheight", 12))
     {
 	assertminimumargs (statement, "set screenheight", 1);
-	if (!strncmp (statement[3], "192", 3))
+	if (!strncasecmp (statement[3], "192", 3))
 	{
 	    strcpy (redefined_variables[numredefvars++], "SCREENHEIGHT = 192");
 	}
-	else if (!strncmp (statement[3], "208", 3))
+	else if (!strncasecmp (statement[3], "208", 3))
 	{
 	    strcpy (redefined_variables[numredefvars++], "SCREENHEIGHT = 208");
 	}
-	else if (!strncmp (statement[3], "224", 3))
+	else if (!strncasecmp (statement[3], "224", 3))
 	{
 	    strcpy (redefined_variables[numredefvars++], "SCREENHEIGHT = 224");
 	}
@@ -11811,31 +11833,31 @@ void set (char **statement)
 	    prerror ("set using illegal screen height... valid values are 192, 208, and 224");
     }
 
-    else if (!strncmp (statement[2], "debug", 5))
+    else if (!strncasecmp (statement[2], "debug", 5))
     {
-	if (!strncmp (statement[3], "color", 5))
+	if (!strncasecmp (statement[3], "color", 5))
 	{
 	    strcpy (redefined_variables[numredefvars++], "DEBUGCOLOR = 1");
 	}
-	if (!strncmp (statement[3], "frames", 6))
+	if (!strncasecmp (statement[3], "frames", 6))
 	{
 	    strcpy (redefined_variables[numredefvars++], "DEBUGFRAMES = 1");
 	}
-	if (!strncmp (statement[3], "interrupt", 9))
+	if (!strncasecmp (statement[3], "interrupt", 9))
 	{
 	    strcpy (redefined_variables[numredefvars++], "DEBUGINTERRUPT = 1");
 	}
     }
 
-    else if (!strncmp (statement[2], "zoneheight", 10))
+    else if (!strncasecmp (statement[2], "zoneheight", 10))
     {
 	assertminimumargs (statement, "set zoneheight", 1);
-	if (!strncmp (statement[3], "8", 1))
+	if (!strncasecmp (statement[3], "8", 1))
 	{
 	    strcpy (redefined_variables[numredefvars++], "ZONEHEIGHT = 8");
 	    zoneheight = 8;
 	}
-	else if (!strncmp (statement[3], "16", 2))
+	else if (!strncasecmp (statement[3], "16", 2))
 	{
 	    strcpy (redefined_variables[numredefvars++], "ZONEHEIGHT = 16");
 	    zoneheight = 16;
@@ -11843,50 +11865,50 @@ void set (char **statement)
 	else
 	    prerror ("set using illegal zone height... valid values are 8 and 16");
     }
-    else if (!strncmp (statement[2], "mcpdevcart", 10))
+    else if (!strncasecmp (statement[2], "mcpdevcart", 10))
     {
 	assertminimumargs (statement, "set mcpdevcart", 1);
-	if (strncmp (statement[3], "off", 3) != 0)
+	if (strncasecmp (statement[3], "off", 3) != 0)
 	    strcpy (redefined_variables[numredefvars++], "MCPDEVCART = 1");
     }
-    else if (!strncmp (statement[2], "canary", 6))
+    else if (!strncasecmp (statement[2], "canary", 6))
     {
 	assertminimumargs (statement, "set canary", 1);
-	if (strncmp (statement[3], "off", 3) != 0)
+	if (strncasecmp (statement[3], "off", 3) != 0)
 	    strcpy (redefined_variables[numredefvars++], "CANARYOFF = 1");
     }
-    else if (!strncmp (statement[2], "crashdump", 6))
+    else if (!strncasecmp (statement[2], "crashdump", 6))
     {
 	assertminimumargs (statement, "set crashdump", 1);
-	if (strncmp (statement[3], "off", 3) != 0)
+	if (strncasecmp (statement[3], "off", 3) != 0)
 	    strcpy (redefined_variables[numredefvars++], "CRASHDUMP = 1");
     }
-    else if (!strncmp (statement[2], "breakprotect", 12))
+    else if (!strncasecmp (statement[2], "breakprotect", 12))
     {
 	assertminimumargs (statement, "set breakprotect", 1);
-	if (strncmp (statement[3], "off", 3) != 0)
+	if (strncasecmp (statement[3], "off", 3) != 0)
 	    strcpy (redefined_variables[numredefvars++], "BREAKPROTECTOFF = 1");
     }
-    else if (!strncmp (statement[2], "optimization", 12))
+    else if (!strncasecmp (statement[2], "optimization", 12))
     {
 	assertminimumargs (statement, "set optimization", 1);
-	if (!strncmp (statement[3], "speed", 5))
+	if (!strncasecmp (statement[3], "speed", 5))
 	{
 	    optimization |= 1;
 	}
-	if (!strncmp (statement[3], "size", 4))
+	if (!strncasecmp (statement[3], "size", 4))
 	{
 	    optimization |= 2;
 	}
-	if (!strncmp (statement[3], "noinlinedata", 12))
+	if (!strncasecmp (statement[3], "noinlinedata", 12))
 	{
 	    optimization |= 4;
 	}
-	if (!strncmp (statement[3], "inlinerand", 10))
+	if (!strncasecmp (statement[3], "inlinerand", 10))
 	{
 	    optimization |= 8;
 	}
-	if (!strncmp (statement[3], "none\0", 4))
+	if (!strncasecmp (statement[3], "none\0", 4))
 	{
 	    optimization = 0;
 	}

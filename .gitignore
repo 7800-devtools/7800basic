@@ -55,3 +55,5 @@ docs/*
 7800devkit
 7800devkit/*
 TODO.txt
+external
+externaltools/*
