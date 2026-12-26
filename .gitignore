@@ -50,6 +50,8 @@
 7800sign
 packages
 packages/*
+contrib/adhoc
+contrib/adhoc/*
 docs/*
 !docs/7800basic_guide.md
 !docs/7800basic_guide.css
