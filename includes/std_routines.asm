@@ -746,32 +746,99 @@ joybuttonpadhandler
      and sSWCHA
      sta sSWCHA 
 joybuttonhandler
+     ; ** One-button (2600) joystick detection, per the 7800 Software Guide: a one-button press
+     ; ** seen on INPT4 while in two-button mode means a 2600 stick, so turn two-button mode off
+     ; ** for that port at once. Also catches OPEN button lines (no controller, or a CX-40, whose
+     ; ** pins 5/9 are unwired): if both buttons read held, drop to one-button mode for a moment
+     ; ** and read INPT4 - a ProLine really holding its buttons pulls it low there, open lines
+     ; ** don't. Either way the port is PARKED in one-button mode, and every 32 frames (while
+     ; ** INPT4 is up) two-button mode is retried, so a ProLine plugged in later just works.
+     ; ** A parked port reports the stick's fire on joyNfire1, as the one-button fallback always
+     ; ** has; with "set twobuttonrequired on" (TWOBUTTONREQUIRED) it reports no buttons at all.
+     ; ** An empty or unwired port reads both buttons released, not stuck held.
+     ; ** joybuttonmode bits:  $04 / $10 = port 0 / 1 parked (cleared by each retry)
+     ; **                      $08 / $20 = port 0 / 1 has no two-button controller - steady:
+     ; **                      set on park, cleared only by a read that finds a ProLine, never by
+     ; **                      the retry, so a game can show a "two-button controller required"
+     ; **                      message off it without flicker.
      txa
      asl
      tay
+     lda joybuttonmode
+     and thisjoy2buttonbit,x
+     beq .jbh2button
+     ; parked. Every 32 frames, if nothing holds pin 6 low, retry two-button mode;
+     ; the next frame's read decides whether a ProLine is there.
+     lda framecounter
+     and #31
+     bne .jbh1button
+     lda INPT4,x
+     bpl .jbh1button
+     jsr settwobuttonmode
+     lda thisjoy2buttonbit,x
+     eor #$FF
+     and joybuttonmode
+     sta joybuttonmode
+     jmp .jbhreleased           ; INPT4 was up: nothing is pressed
+.jbh2button
+     ; Software Guide: a one-button press seen on INPT4 in two-button mode is a
+     ; 2600 stick - turn two-button mode off for that port at once.
+     lda INPT4,x
+     bpl .jbhpark
      lda INPT0,y
      lsr
-     ;ora #%00111111
      sta sINPT1,x
      lda INPT1,y
      and #%10000000
      ora sINPT1,x
      sta sINPT1,x
-
+     and #%11000000
+     cmp #%11000000
+     bne .jbhok
+     ; both buttons read held. A ProLine holding them pulls pin 6 low in one-button
+     ; mode (both buttons are fire there); open lines do not.
+     jsr setonebuttonmode
+     ldy #20
+.jbhsettle
+     dey
+     bne .jbhsettle
      lda INPT4,x
-     bmi .skip1bjoyfirecheck
-     ;one button joystick is down
-     eor #%10000000
-     sta sINPT1,x
-
-     lda joybuttonmode
-     and thisjoy2buttonbit,x
-     beq .skip1bjoyfirecheck
-     lda joybuttonmode
-     ora thisjoy2buttonbit,x
+     bmi .jbhpark2              ; open lines: stay in one-button mode, parked
+     jsr settwobuttonmode       ; a real ProLine with both held: back, keep the bits
+.jbhok
+     ; a two-button read found a ProLine: clear "no two-button controller". Not on the first
+     ; read after a retry (framecounter & 31 = 1), so open lines that settle slowly cannot blink it.
+     lda framecounter
+     and #31
+     cmp #1
+     beq .jbhdone
+     lda thisjoy2buttonbit,x
+     asl
+     eor #$FF
+     and joybuttonmode
      sta joybuttonmode
-     sta SWCHB
-.skip1bjoyfirecheck
+     jmp .jbhdone
+.jbhpark
+     jsr setonebuttonmode
+.jbhpark2
+     lda thisjoy2buttonbit,x
+     asl                        ; $08 / $20: no two-button controller
+     ora thisjoy2buttonbit,x    ; $04 / $10: parked
+     ora joybuttonmode
+     sta joybuttonmode
+.jbh1button
+     ifnconst TWOBUTTONREQUIRED
+         ; one-button mode: report the stick's fire on joyNfire1 (D7), as before
+         lda INPT4,x
+         bmi .jbhreleased
+         lda #%10000000
+         sta sINPT1,x
+         bne .jbhdone           ; always
+     endif ; !TWOBUTTONREQUIRED
+.jbhreleased
+     lda #0
+     sta sINPT1,x
+.jbhdone
      lda #%00111111
      ora sINPT1,x
      sta sINPT1,x ; ensure multibutton bits are hi
