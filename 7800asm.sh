@@ -55,6 +55,14 @@ echo
   
 echo "(re)assembling $1"
 
-dasm$DASMEXT $1 -I"$bas7800dir/includes" -f3 -l"$1.list.txt" -p20 -s"$1.symbol.txt" -o"$1.bin" | 7800filter$EXT 
+# dasm's output goes through a file rather than a pipe, so its exit status isn't lost
+dasm$DASMEXT $1 -I"$bas7800dir/includes" -f3 -l"$1.list.txt" -p20 -s"$1.symbol.txt" -o"$1.bin" > "$1.dasm.txt"
+DASMSTATUS=$?
+7800filter$EXT < "$1.dasm.txt"
+rm -f "$1.dasm.txt"
+if [ "$DASMSTATUS" -ne "0" ] ; then
+  echo "Assembly failed."
+  exit 1
+fi
 
 exit 0
