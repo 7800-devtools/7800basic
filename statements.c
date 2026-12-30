@@ -985,6 +985,14 @@ void printfrac (char *item)
 	printf ("#0\n");
 }
 
+int isdecimal (char *item)
+{
+    // a number with a decimal point, like 1.5 or .8
+    if ((item[0] == '-') || (item[0] == '.') || ((item[0] >= '0') && (item[0] <= '9')))
+	return (findpoint (item) < 500);
+    return 0;
+}
+
 int isfixpoint (char *item)
 {
     // determines if a variable is fixed point, and if so, what kind
@@ -5801,11 +5809,14 @@ int checkdiv (int value)
 }
 
 
-void mul (char **statement, int bits)
+void mul (char **statement, int bits, int copyfirst)
 {
-    // this will attempt to output optimized code depending on the multiplicand
+    // this will attempt to output optimized code depending on the multiplicand.
+    // each odd factor n is built as shifts plus adds of the value so far, which is
+    // the left operand for the first factor, or a copy in temp2 (temp3: 16-bit hi byte).
     int multiplicand = strictatoi (statement[6]);
-    int tempstorage = 0;
+    int tempstorage = copyfirst;
+    char hiaddend[6] = "#0";
     // we will optimize specifically for 2,3,5,7,9,11,13
     if (bits == 16)
     {
@@ -5825,6 +5836,12 @@ void mul (char **statement, int bits)
 	    {
 		strcpy (statement[4], "temp2");
 		printf ("  sta temp2\n");
+		if (bits == 16)
+		{
+		    printf ("  ldx temp1\n");
+		    printf ("  stx temp3\n");
+		    strcpy (hiaddend, "temp3");
+		}
 	    }
 	    multiplicand /= 13;
 
@@ -5839,7 +5856,7 @@ void mul (char **statement, int bits)
 	    {
 		printf ("  tax\n");
 		printf ("  lda temp1\n");
-		printf ("  adc #0\n");
+		printf ("  adc %s\n", hiaddend);
 		printf ("  sta temp1\n");
 		printf ("  txa\n");
 	    }
@@ -5859,7 +5876,7 @@ void mul (char **statement, int bits)
 	    {
 		printf ("  tax\n");
 		printf ("  lda temp1\n");
-		printf ("  adc #0\n");
+		printf ("  adc %s\n", hiaddend);
 		printf ("  sta temp1\n");
 		printf ("  txa\n");
 	    }
@@ -5872,6 +5889,12 @@ void mul (char **statement, int bits)
 	    {
 		strcpy (statement[4], "temp2");
 		printf ("  sta temp2\n");
+		if (bits == 16)
+		{
+		    printf ("  ldx temp1\n");
+		    printf ("  stx temp3\n");
+		    strcpy (hiaddend, "temp3");
+		}
 	    }
 	    multiplicand /= 11;
 	    printf ("  asl\n");
@@ -5888,7 +5911,7 @@ void mul (char **statement, int bits)
 	    {
 		printf ("  tax\n");
 		printf ("  lda temp1\n");
-		printf ("  adc #0\n");
+		printf ("  adc %s\n", hiaddend);
 		printf ("  sta temp1\n");
 		printf ("  txa\n");
 	    }
@@ -5903,7 +5926,7 @@ void mul (char **statement, int bits)
 	    {
 		printf ("  tax\n");
 		printf ("  lda temp1\n");
-		printf ("  adc #0\n");
+		printf ("  adc %s\n", hiaddend);
 		printf ("  sta temp1\n");
 		printf ("  txa\n");
 	    }
@@ -5915,6 +5938,12 @@ void mul (char **statement, int bits)
 	    {
 		strcpy (statement[4], "temp2");
 		printf ("  sta temp2\n");
+		if (bits == 16)
+		{
+		    printf ("  ldx temp1\n");
+		    printf ("  stx temp3\n");
+		    strcpy (hiaddend, "temp3");
+		}
 	    }
 	    multiplicand /= 9;
 	    printf ("  asl\n");
@@ -5934,7 +5963,7 @@ void mul (char **statement, int bits)
 	    {
 		printf ("  tax\n");
 		printf ("  lda temp1\n");
-		printf ("  adc #0\n");
+		printf ("  adc %s\n", hiaddend);
 		printf ("  sta temp1\n");
 		printf ("  txa\n");
 	    }
@@ -5946,6 +5975,12 @@ void mul (char **statement, int bits)
 	    {
 		strcpy (statement[4], "temp2");
 		printf ("  sta temp2\n");
+		if (bits == 16)
+		{
+		    printf ("  ldx temp1\n");
+		    printf ("  stx temp3\n");
+		    strcpy (hiaddend, "temp3");
+		}
 	    }
 	    multiplicand /= 7;
 	    printf ("  asl\n");
@@ -5965,7 +6000,7 @@ void mul (char **statement, int bits)
 	    {
 		printf ("  tax\n");
 		printf ("  lda temp1\n");
-		printf ("  sbc #0\n");
+		printf ("  sbc %s\n", hiaddend);
 		printf ("  sta temp1\n");
 		printf ("  txa\n");
 	    }
@@ -5977,6 +6012,12 @@ void mul (char **statement, int bits)
 	    {
 		strcpy (statement[4], "temp2");
 		printf ("  sta temp2\n");
+		if (bits == 16)
+		{
+		    printf ("  ldx temp1\n");
+		    printf ("  stx temp3\n");
+		    strcpy (hiaddend, "temp3");
+		}
 	    }
 	    multiplicand /= 5;
 	    printf ("  asl\n");
@@ -5993,7 +6034,7 @@ void mul (char **statement, int bits)
 	    {
 		printf ("  tax\n");
 		printf ("  lda temp1\n");
-		printf ("  adc #0\n");
+		printf ("  adc %s\n", hiaddend);
 		printf ("  sta temp1\n");
 		printf ("  txa\n");
 	    }
@@ -6005,6 +6046,12 @@ void mul (char **statement, int bits)
 	    {
 		strcpy (statement[4], "temp2");
 		printf ("  sta temp2\n");
+		if (bits == 16)
+		{
+		    printf ("  ldx temp1\n");
+		    printf ("  stx temp3\n");
+		    strcpy (hiaddend, "temp3");
+		}
 	    }
 	    multiplicand /= 3;
 	    printf ("  asl\n");
@@ -6018,7 +6065,7 @@ void mul (char **statement, int bits)
 	    {
 		printf ("  tax\n");
 		printf ("  lda temp1\n");
-		printf ("  adc #0\n");
+		printf ("  adc %s\n", hiaddend);
 		printf ("  sta temp1\n");
 		printf ("  txa\n");
 	    }
@@ -10759,6 +10806,15 @@ void let (char **cstatement)
                 strcpy(operandcopy, statement[4]); // temp save
                 strcpy(statement[4], statement[6]);
                 strcpy(statement[6], operandcopy);
+                // ...and their array indexes
+                index = (index & 1) | ((index & 2) << 1) | ((index & 4) >> 1);
+                strcpy(operandcopy, getindex1);
+                strcpy(getindex1, getindex2);
+                strcpy(getindex2, operandcopy);
+                i = indirectflag1;
+                indirectflag1 = indirectflag2;
+                indirectflag2 = i;
+                fixpoint2 = isfixpoint (statement[4]);
         }
 
 	if (!Aregmatch)		// do we already have the correct value in A?
@@ -10782,6 +10838,9 @@ void let (char **cstatement)
     if ((statement[5][0] != '\0') && (statement[5][0] != ':'))
     {				// An operator was found
 	fixpoint3 = isfixpoint (statement[6]);
+	if ((statement[5][0] != '+') && (statement[5][0] != '-') && (statement[5][0] != '(') &&
+	    (isdecimal (statement[4]) || isdecimal (statement[6])))
+	    prerror ("decimal values can only be added or subtracted, not used with %s", statement[5]);
 	strcpy (Areg, "invalid");
 	if (index & 4)
 	    loadindex (&getindex2[0], indirectflag2);
@@ -10961,10 +11020,13 @@ void let (char **cstatement)
 		    printf (".calledfunction_mul8 = 1\n");	
                 }
 	    }
-	    else if (statement[5][1] == '*')
-		mul (statement, 16);
 	    else
-		mul (statement, 8);	// attempt to optimize - may need to call mul anyway
+	    {
+		// mul re-adds the left operand, which it can't read again if it's the result of
+		// another operation or an array element: it keeps a copy of it instead
+		k = (!strncmp (statement[4], "Areg\0", 5)) || (index & 2);
+		mul (statement, (statement[5][1] == '*') ? 16 : 8, k);	// attempt to optimize
+	    }
 
 	}
 	else if (statement[5][0] == '/')
@@ -12685,7 +12747,16 @@ void prinfo (char *format, ...)
 void prwarn (char *format, ...)
 {
     char buffer[1024];
+    static int warnline = -1, warncount = 0;
     prinit();
+    // a statement that keeps warning means the compiler is stuck generating it
+    if (line != warnline)
+    {
+	warnline = line;
+	warncount = 0;
+    }
+    if (++warncount > 100)
+	prerror ("too many warnings for this line. the compiler may be stuck. please report this.");
     va_list args;
     va_start (args, format);
     vsnprintf (buffer, 1023, format, args);

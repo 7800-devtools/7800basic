@@ -317,7 +317,7 @@ After that, using fixed point variables is pretty much as easy as using regular 
   playerx=playerx+0.2
 ```
 
-The decimal point aspect of fixed point numbers is limited to addition and subtraction. When it comes to other operations in 7800basic, like if...then statements, the language works with the variable by just referencing the large/hi whole number byte.
+The decimal point aspect of fixed point numbers is limited to addition and subtraction; using a decimal value with any other operator, like `a = b * .8`, is a compile error. When it comes to other operations in 7800basic, like if...then statements, the language works with the variable by just referencing the large/hi whole number byte.
 
 NOTE: you **must use** decimal values when adding to fixed point variables. Assuming playerx is a fixed point variable, the following example would silently generate **incorrect** code.
 

@@ -421,6 +421,14 @@ lang/mul_by_zero [O]	7800basic reserved area	2554
 lang/mul_by_zero [O]	display objects per zone	31
 lang/mul_by_zero [O]	main area	28649
 lang/mul_by_zero [O]	stack depth (nested subroutines)	30
+lang/mul_complex	7800basic reserved area	2536
+lang/mul_complex	display objects per zone	31
+lang/mul_complex	main area	28313
+lang/mul_complex	stack depth (nested subroutines)	30
+lang/mul_complex [O]	7800basic reserved area	2536
+lang/mul_complex [O]	display objects per zone	31
+lang/mul_complex [O]	main area	28315
+lang/mul_complex [O]	stack depth (nested subroutines)	30
 lang/mul_even_large_prime	7800basic reserved area	2536
 lang/mul_even_large_prime	display objects per zone	31
 lang/mul_even_large_prime	main area	28638

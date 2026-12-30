@@ -95,7 +95,7 @@ void doconst (char **);
 void autodim (char **);
 void dim (char **);
 void dofor (char **);
-void mul (char **, int);
+void mul (char **, int, int);
 void divd (char **, int);
 void next (char **);
 void adjustvisible (char **);

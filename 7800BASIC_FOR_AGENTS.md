@@ -85,7 +85,8 @@ Files the build leaves:
 - `*` and `/` give 8-bit results. `a = x ** y` multiplies to 16 bits: the low byte goes to
   `a`, the high byte to `temp1`. `a = x // y` divides: the quotient goes to `a`, the
   remainder to `temp1` (the guide calls `//` modulus). Fractions need 8.8 fixed-point
-  variables (`dim px = a.b`).
+  variables (`dim px = a.b`), and decimals only work with `+` and `-`: `v * .8` is a
+  compile error. Scale with whole numbers instead (`v = v / 4 * 3`).
 - Scores are 3-byte BCD (`score0`, `score1`); assign them decimal literals (`score0 = 12345`).
 - `memset buf 'c' n` and the character tools work in the `alphachars` order (default:
   space, `a`-`z`, then `.!?,"$():`). A character outside that set becomes `$FF` without a
