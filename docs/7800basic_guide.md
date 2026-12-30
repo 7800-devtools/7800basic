@@ -184,6 +184,8 @@ Copy temp1 to a variable straight away, since later statements can overwrite it.
   d = temp1 : rem the remainder
 ```
 
+When one of the values is an 8.8 fixed point variable or a decimal number, `*` and `/` do fixed point math instead. See [8.8 fixed point variables](#88-fixed-point-variables).
+
 ### incrementing and decrementing
 
 You can save a small bit of rom space by using ++ (incrementing) and – (decrementing) operators, rather than using regular assignments.
@@ -317,13 +319,40 @@ After that, using fixed point variables is pretty much as easy as using regular 
   playerx=playerx+0.2
 ```
 
-The decimal point aspect of fixed point numbers is limited to addition and subtraction; using a decimal value with any other operator, like `a = b * .8`, is a compile error. When it comes to other operations in 7800basic, like if...then statements, the language works with the variable by just referencing the large/hi whole number byte.
+Regular variables and whole numbers mix in as whole values: `playerx=playerx+1` and `playerx=playerx-speed` keep playerx's fraction. Assigning a regular variable or a whole-number result to a fixed point variable sets its fraction to 0.
 
-NOTE: you **must use** decimal values when adding to fixed point variables. Assuming playerx is a fixed point variable, the following example would silently generate **incorrect** code.
+When it comes to other operations in 7800basic, like if...then statements, the language works with the variable by just referencing the large/hi whole number byte. That's also true for an array element of a fixed point variable: `playerx[i]` is a regular byte.
+
+##### Multiplying and dividing
+
+`*` and `/` do fixed point math when either value is a fixed point variable or a decimal number:
 
 ```basic
-  playerx=playerx+1
+  velocity=velocity*0.8 : rem slow down by 20%
+  velocity=velocity*gravity
+  playerx=playerx/3
+  a=b*0.8 : rem a regular variable gets the whole part of the result
+  ratio=x/3.0 : rem a decimal makes this keep the fraction of x/3
 ```
+
+-   Fixed point variables are signed in multiplication and division: they hold -128 to 127.996, so a velocity can go negative. Regular variables are 0 to 255, as usual.
+-   The result's fraction is cut off toward 0. Decimal numbers are rounded to the nearest 1/256. A result too big for the variable wraps around.
+-   The fraction is only kept in a single operation, like `velocity=velocity*0.8`. In a longer expression each step works on whole numbers, so `a=0-b*0.8` works, but `velocity=velocity*0.8+0.1` loses the fraction of the multiply.
+-   `**` and `//` are for regular values only.
+-   Decimal numbers can't be used with `&`, `|` or `^`.
+
+CAUTION: fixed point multiplication and division are slow. The 6502 has no multiply or divide instruction, so they run as loops. Approximate CPU cycles:
+
+| Statement | Cycles |
+|---|---|
+| `playerx=playerx+0.2`, `playerx=playerx-velocity` | under 30 |
+| `playerx=playerx*2`, `playerx=playerx/4` (powers of 2) | 20, plus about 8 per doubling or halving |
+| `a=b*0.8` (a regular variable times a decimal below 1) | about 170 |
+| `velocity=velocity*0.8`, `velocity=velocity*3`, `velocity=velocity*b` | about 400-500 |
+| `velocity=velocity*gravity`, `velocity=velocity*1.5` | up to about 750 |
+| `velocity=velocity/gravity`, `playerx=playerx/3`, `ratio=x/3.0` | about 900-1500 |
+
+An NTSC frame is about 29,800 CPU cycles, and MARIA's DMA takes a large part of that while the screen is drawn. A few fixed point multiplies or divides per frame are fine, but one for each of many objects every frame can run out of time. Multiply or divide by powers of 2 where you can, or look results up in a data table.
 
 ### special variables
 

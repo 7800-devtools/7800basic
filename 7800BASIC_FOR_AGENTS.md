@@ -84,9 +84,13 @@ Files the build leaves:
   elements as arguments either: copy into a variable first, as the guide's notes say.
 - `*` and `/` give 8-bit results. `a = x ** y` multiplies to 16 bits: the low byte goes to
   `a`, the high byte to `temp1`. `a = x // y` divides: the quotient goes to `a`, the
-  remainder to `temp1` (the guide calls `//` modulus). Fractions need 8.8 fixed-point
-  variables (`dim px = a.b`), and decimals only work with `+` and `-`: `v * .8` is a
-  compile error. Scale with whole numbers instead (`v = v / 4 * 3`).
+  remainder to `temp1` (the guide calls `//` modulus).
+- Fractions need 8.8 fixed-point variables (`dim px = a.b`). With an 8.8 variable or a decimal
+  as an operand, `+ - * /` do fixed-point math (8.8 values are signed in `*` and `/`; a byte
+  target gets the whole part). The fraction survives only a single-operation statement
+  (`v = v * .8`); longer expressions work in whole numbers. 8.8 `*` costs ~400-750 cycles and
+  `/` ~900-1500 (`fmul88`/`fdiv88`); a byte times a decimal below 1 is ~170, powers of 2 are
+  shifts. Decimals with `& | ^`, and `**`/`//` with 8.8 values, are compile errors.
 - Scores are 3-byte BCD (`score0`, `score1`); assign them decimal literals (`score0 = 12345`).
 - `memset buf 'c' n` and the character tools work in the `alphachars` order (default:
   space, `a`-`z`, then `.!?,"$():`). A character outside that set becomes `$FF` without a

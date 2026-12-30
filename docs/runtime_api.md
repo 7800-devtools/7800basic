@@ -26,7 +26,7 @@ How they're called:
 
 ## std_routines.asm
 
-[clearscreen](#clearscreen), [restorescreen](#restorescreen), [savescreen](#savescreen), [drawscreen](#drawscreen), [pauseroutine](#pauseroutine), [drawwait](#drawwait), [mutetia](#mutetia), [schedulesfx](#schedulesfx), [plotsprite](#plotsprite), [lockzonex](#lockzonex), [unlockzonex](#unlockzonex), [plotcharloop](#plotcharloop), [plotcharacters](#plotcharacters), [plotvalue](#plotvalue), [plotvalueextra](#plotvalueextra), [boxcollision](#boxcollision), [randomize](#randomize), [converttobcd](#converttobcd), [mul8](#mul8), [div8](#div8), [mul16](#mul16), [div16](#div16), [BS_jsr](#bs_jsr), [BS_return](#bs_return), [checkselectswitch](#checkselectswitch), [checkresetswitch](#checkresetswitch), [adjustvisible](#adjustvisible), [flipdisplaybuffer](#flipdisplaybuffer), [quickbufferflip](#quickbufferflip), [doublebufferoff](#doublebufferoff), [setportforinput](#setportforinput), [setonebuttonmode](#setonebuttonmode), [settwobuttonmode](#settwobuttonmode), [removedmaholes](#removedmaholes), [createdmaholes](#createdmaholes)
+[clearscreen](#clearscreen), [restorescreen](#restorescreen), [savescreen](#savescreen), [drawscreen](#drawscreen), [pauseroutine](#pauseroutine), [drawwait](#drawwait), [mutetia](#mutetia), [schedulesfx](#schedulesfx), [plotsprite](#plotsprite), [lockzonex](#lockzonex), [unlockzonex](#unlockzonex), [plotcharloop](#plotcharloop), [plotcharacters](#plotcharacters), [plotvalue](#plotvalue), [plotvalueextra](#plotvalueextra), [boxcollision](#boxcollision), [randomize](#randomize), [converttobcd](#converttobcd), [mul8](#mul8), [div8](#div8), [mul16](#mul16), [div16](#div16), [fsign88](#fsign88), [fsign88_out](#fsign88_out), [fmul88](#fmul88), [fdiv88](#fdiv88), [BS_jsr](#bs_jsr), [BS_return](#bs_return), [checkselectswitch](#checkselectswitch), [checkresetswitch](#checkresetswitch), [adjustvisible](#adjustvisible), [flipdisplaybuffer](#flipdisplaybuffer), [quickbufferflip](#quickbufferflip), [doublebufferoff](#doublebufferoff), [setportforinput](#setportforinput), [setonebuttonmode](#setonebuttonmode), [settwobuttonmode](#settwobuttonmode), [removedmaholes](#removedmaholes), [createdmaholes](#createdmaholes)
 
 ### clearscreen
 
@@ -229,6 +229,48 @@ Divide two bytes, with remainder.
 - **out:** A = quotient, temp1 = remainder
 - **changes:** X, temp2
 - **needs:** .calledfunction_div16
+
+### fsign88
+
+Make 8.8 fixed point operands positive for fmul88 and fdiv88.
+
+- **basic:** (used by fmul88 and fdiv88)
+- **in:** temp1/temp2 = first value lo/hi, temp3/temp4 = second value lo/hi, Y = which are signed: bit 7 the first, bit 6 the second
+- **out:** the signed values that were negative are negated, temp9 bit 0 = 1 if exactly one was
+- **changes:** A, Y
+- **needs:** .calledfunction_fsign88
+
+### fsign88_out
+
+Finish fmul88 and fdiv88: give the result its sign.
+
+- **basic:** (used by fmul88 and fdiv88)
+- **in:** A = result hi, temp5 = result lo, temp9 bit 0 = negate it
+- **out:** A = hi, X = lo
+- **changes:** Y, temp5, temp9
+- **needs:** .calledfunction_fsign88
+
+### fmul88
+
+Multiply two 8.8 fixed point values.
+
+- **basic:** v = x \* y, when x or y is an 8.8 variable or a decimal
+- **in:** temp1/temp2 = x lo/hi, temp3/temp4 = y lo/hi, Y = which are signed (as fsign88)
+- **out:** A = hi, X = lo of the 8.8 product (the bits above it are lost)
+- **changes:** Y, temp1-temp9
+- **needs:** .calledfunction_fmul88, .calledfunction_fsign88
+- **notes:** about 400-500 cycles when y is a whole number or below 1, up to 750 otherwise. The fraction is truncated toward 0.
+
+### fdiv88
+
+Divide two 8.8 fixed point values.
+
+- **basic:** v = x / y, when x or y is an 8.8 variable or a decimal
+- **in:** temp1/temp2 = x lo/hi, temp3/temp4 = y lo/hi, Y = which are signed (as fsign88)
+- **out:** A = hi, X = lo of the 8.8 quotient (the bits above it are lost)
+- **changes:** Y, temp1-temp9
+- **needs:** .calledfunction_fdiv88, .calledfunction_fsign88
+- **notes:** about 900 cycles when x is below 1, up to 1500 otherwise. The fraction is truncated toward 0; dividing by 0 gives $FFFF.
 
 ### BS_jsr
 
@@ -486,7 +528,8 @@ use the option or statement in its basic part rather than defining the flag by h
 | `BREAKPROTECTOFF` | `set breakprotect` |
 | `.calledfunction_div16` | `assignment (a = x * y ...)` |
 | `.calledfunction_div8` | `assignment (a = x * y ...)` |
-| `.calledfunction_mul16` | `assignment (a = x * y ...)`, `plotmap` |
+| `.calledfunction_fsign88` | `fixedmuldiv` |
+| `.calledfunction_mul16` | `assignment (a = x * y ...)`, `fixedmuldiv`, `plotmap` |
 | `.calledfunction_mul8` | `assignment (a = x * y ...)` |
 | `CANARYOFF` | `set canary` |
 | `CHANGEDMAHOLES` | `changedmaholes` |

@@ -2220,6 +2220,174 @@ div16_2
      rts
  endif ; .calledfunction_div16
 
+ ifconst .calledfunction_fsign88
+;;; fsign88 - make 8.8 fixed point operands positive for fmul88 and fdiv88
+;;; basic:   (used by fmul88 and fdiv88)
+;;; in:      temp1/temp2 = first value lo/hi, temp3/temp4 = second value lo/hi,
+;;;          Y = which are signed: bit 7 the first, bit 6 the second
+;;; out:     the signed values that were negative are negated, temp9 bit 0 = 1 if exactly one was
+;;; changes: A, Y
+;;; needs:   .calledfunction_fsign88
+fsign88
+     sty temp9
+     ldy #0
+     bit temp9
+     bpl fsign88_first
+     lda temp2
+     bpl fsign88_first
+     lda #0
+     sec
+     sbc temp1
+     sta temp1
+     lda #0
+     sbc temp2
+     sta temp2
+     iny
+fsign88_first
+     bit temp9
+     bvc fsign88_second
+     lda temp4
+     bpl fsign88_second
+     lda #0
+     sec
+     sbc temp3
+     sta temp3
+     lda #0
+     sbc temp4
+     sta temp4
+     iny
+fsign88_second
+     sty temp9
+     rts
+
+;;; fsign88_out - finish fmul88 and fdiv88: give the result its sign
+;;; basic:   (used by fmul88 and fdiv88)
+;;; in:      A = result hi, temp5 = result lo, temp9 bit 0 = negate it
+;;; out:     A = hi, X = lo
+;;; changes: Y, temp5, temp9
+;;; needs:   .calledfunction_fsign88
+fsign88_out
+     lsr temp9
+     bcc fsign88_done
+     tay
+     lda #0
+     sec
+     sbc temp5
+     sta temp5
+     tya
+     eor #$ff
+     adc #0
+fsign88_done
+     ldx temp5
+     rts
+ endif ; .calledfunction_fsign88
+
+ ifconst .calledfunction_fmul88
+;;; fmul88 - multiply two 8.8 fixed point values
+;;; basic:   v = x * y, when x or y is an 8.8 variable or a decimal
+;;; in:      temp1/temp2 = x lo/hi, temp3/temp4 = y lo/hi, Y = which are signed (as fsign88)
+;;; out:     A = hi, X = lo of the 8.8 product (the bits above it are lost)
+;;; changes: Y, temp1-temp9
+;;; needs:   .calledfunction_fmul88, .calledfunction_fsign88
+;;; notes:   about 400-500 cycles when y is a whole number or below 1, up to 750 otherwise.
+;;;          The fraction is truncated toward 0.
+fmul88
+     jsr fsign88
+     lda #0
+     sta temp6         ; product: temp6 temp7 temp5 (and a byte shifted out)
+     sta temp7
+     tay               ; Y=0: the result is temp7 temp5
+     ldx #16
+     lda temp4
+     bne fmul88_wholepart
+     ldx #8            ; y < 1: 8 bits of y; the result is temp6 temp7
+     iny
+     bne fmul88_loop
+fmul88_wholepart
+     lda temp3
+     bne fmul88_loop
+     lda temp4         ; y is a whole number: 8 bits of y, and no shift
+     sta temp3
+     sty temp4
+     ldx #8
+fmul88_loop
+     lsr temp4
+     ror temp3
+     bcc fmul88_noadd
+     lda temp7
+     clc
+     adc temp1
+     sta temp7
+     lda temp6
+     adc temp2
+     sta temp6
+fmul88_noadd
+     ror temp6
+     ror temp7
+     ror temp5
+     dex
+     bne fmul88_loop
+     tya
+     beq fmul88_bytes21
+     lda temp7
+     sta temp5
+     lda temp6
+     jmp fsign88_out
+fmul88_bytes21
+     lda temp7
+     jmp fsign88_out
+ endif ; .calledfunction_fmul88
+
+ ifconst .calledfunction_fdiv88
+;;; fdiv88 - divide two 8.8 fixed point values
+;;; basic:   v = x / y, when x or y is an 8.8 variable or a decimal
+;;; in:      temp1/temp2 = x lo/hi, temp3/temp4 = y lo/hi, Y = which are signed (as fsign88)
+;;; out:     A = hi, X = lo of the 8.8 quotient (the bits above it are lost)
+;;; changes: Y, temp1-temp9
+;;; needs:   .calledfunction_fdiv88, .calledfunction_fsign88
+;;; notes:   about 900 cycles when x is below 1, up to 1500 otherwise. The fraction is truncated
+;;;          toward 0; dividing by 0 gives $FFFF.
+fdiv88
+     jsr fsign88
+     lda #0
+     sta temp5         ; dividend: temp2 temp1 temp5, quotient bits shift in below
+     sta temp6         ; remainder: temp7 temp6
+     sta temp7
+     ldx #24
+     lda temp2
+     bne fdiv88_loop
+     lda temp1         ; x < 1: skip the 8 leading zero bits
+     sta temp2
+     lda #0
+     sta temp1
+     ldx #16
+fdiv88_loop
+     asl temp5
+     rol temp1
+     rol temp2
+     rol temp6
+     rol temp7
+     bcs fdiv88_sub    ; the remainder overflowed 16 bits, so y fits
+     lda temp6
+     cmp temp3
+     lda temp7
+     sbc temp4
+     bcc fdiv88_next
+fdiv88_sub
+     lda temp6         ; carry is set on both ways here
+     sbc temp3
+     sta temp6
+     lda temp7
+     sbc temp4
+     sta temp7
+     inc temp5
+fdiv88_next
+     dex
+     bne fdiv88_loop
+     lda temp1
+     jmp fsign88_out
+ endif ; .calledfunction_fdiv88
+
      ifconst bankswitchmode
 ;;; BS_jsr - bankswitch glue: switch banks, then "return" into the target routine
 ;;; basic:   gosub/goto LABEL bankN (generated code jumps here; don't jsr it)

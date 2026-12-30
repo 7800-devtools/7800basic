@@ -10259,6 +10259,12 @@ int isoperator (char op)
 	return 1;
 }
 
+int isoperatortoken (char *token)
+{
+    // an operator, and not a negative number like -3
+    return isoperator (token[0]) && !((token[0] == '-') && token[1]);
+}
+
 void displayoperation (char *opcode, char *operand, int index)
 {
     int indirectflag = 0;
@@ -10340,6 +10346,264 @@ void checkindexexpressions (char **statement, int first)
     }
 }
 
+// 8.8 fixed point math for let. An operand is a byte (fp 0), an 8.8 variable (fp 8) or a
+// decimal constant (fp 12). "Areg" is a byte that's already in A.
+
+int decimalvalue (char *item, int rounded)
+{
+    // the 8.8 value of a decimal constant, as 16 bits
+    char buffer[SIZEOFSTATEMENT];
+    int negative = (item[0] == '-');
+    double frac;
+    int value;
+    strcpy (buffer, item + negative);
+    value = atoi (buffer) * 256;
+    frac = immed_fixpoint (buffer) * 256.0;	// truncated, as printfrac does
+    value += (int) (rounded ? frac + 0.5 : frac);
+    if (negative)
+	value = -value;
+    return value & 65535;
+}
+
+void fixedoperand (char *opcode, char *item, int fp, int hipart, int indexed, char *getindex, int indirectflag)
+{
+    // one instruction on the lo or hi byte of an operand
+    if (fp == 12)
+    {
+	printf ("  %s #%d\n", opcode, hipart ? decimalvalue (item, 0) >> 8 : decimalvalue (item, 0) & 255);
+	return;
+    }
+    if (!hipart)
+    {
+	printf ("  %s ", opcode);
+	if (fp == 8)
+	    printfrac (item);
+	else
+	    printf ("#0\n");	// a byte's fraction
+	return;
+    }
+    if (indexed)
+	loadindex (getindex, indirectflag);
+    printf ("  %s ", opcode);
+    printindex (item, indexed, indirectflag);
+}
+
+int fixedaddsub (char **statement, int fp1, int fp2, int fp3, int index, char *getindex1, int indirectflag1,
+		 char *getindex2, int indirectflag2)
+{
+    int sub = (statement[5][0] == '-');
+    int frac2 = (fp2 == 8) || ((fp2 == 12) && (decimalvalue (statement[4], 0) & 255));
+    int frac3 = (fp3 == 8) || ((fp3 == 12) && (decimalvalue (statement[6], 0) & 255));
+    int areg = !strcmp (statement[4], "Areg");
+    // the fractions only need adding when they can carry (or borrow) into the whole part
+    int carry = sub ? frac3 : (frac2 && frac3);
+
+    if (!carry && (fp1 != 8) && (fp2 != 12) && (fp3 != 12))
+	return 0;		// the byte code does this one
+    if (carry)
+    {
+	if (areg)
+	    printf ("  tay\n");
+	fixedoperand ("lda", statement[4], fp2, 0, 0, NULL, 0);
+	printf (sub ? "  sec\n" : "  clc\n");
+	fixedoperand (sub ? "sbc" : "adc", statement[6], fp3, 0, 0, NULL, 0);
+	if (fp1 == 8)
+	{
+	    printf ("  sta ");
+	    printfrac (statement[2]);
+	}
+	if (areg)
+	    printf ("  tya\n");
+	else
+	    fixedoperand ("lda", statement[4], fp2, 1, index & 2, getindex1, indirectflag1);
+    }
+    else
+    {
+	// the target's fraction is just the one operand that has one (or 0)
+	if ((fp1 == 8) && !(frac2 && !strcmp (statement[2], statement[4])))
+	{
+	    fixedoperand (areg ? "ldy" : "lda", frac2 ? statement[4] : statement[6], frac2 ? fp2 : fp3, 0, 0, NULL, 0);
+	    printf (areg ? "  sty " : "  sta ");
+	    printfrac (statement[2]);
+	}
+	if (!areg)
+	    fixedoperand ("lda", statement[4], fp2, 1, index & 2, getindex1, indirectflag1);
+	printf (sub ? "  sec\n" : "  clc\n");
+    }
+    fixedoperand (sub ? "sbc" : "adc", statement[6], fp3, 1, index & 4, getindex2, indirectflag2);
+    return 1;
+}
+
+void fixedload16 (char *item, int fp, int indexed, char *getindex, int indirectflag, char *lo, char *hi)
+{
+    // an operand into two temp variables, as 8.8
+    if (!strcmp (item, "Areg"))
+    {
+	printf ("  sta %s\n", hi);
+	printf ("  lda #0\n");
+	printf ("  sta %s\n", lo);
+	return;
+    }
+    if (!strcmp (item, "stackpull"))
+    {
+	printf ("  pla\n");
+	printf ("  sta %s\n", hi);
+	printf ("  lda #0\n");
+	printf ("  sta %s\n", lo);
+	return;
+    }
+    if (fp == 12)
+    {
+	// rounded: a multiply or divide magnifies the error
+	printf ("  lda #%d\n", decimalvalue (item, 1) & 255);
+	printf ("  sta %s\n", lo);
+	printf ("  lda #%d\n", decimalvalue (item, 1) >> 8);
+	printf ("  sta %s\n", hi);
+	return;
+    }
+    fixedoperand ("lda", item, fp, 0, 0, NULL, 0);
+    printf ("  sta %s\n", lo);
+    fixedoperand ("lda", item, fp, 1, indexed, getindex, indirectflag);
+    printf ("  sta %s\n", hi);
+}
+
+int fixedmuldiv (char **statement, int fp1, int fp2, int fp3, int index, char *getindex1, int indirectflag1,
+		 char *getindex2, int indirectflag2)
+{
+    int divide = (statement[5][0] == '/');
+    char *x = statement[4], *y = statement[6], *getx = getindex1, *gety = getindex2;
+    int fpx = fp2, fpy = fp3, idxx = index & 2, idxy = index & 4, indx = indirectflag1, indy = indirectflag2;
+    int yvalue = -1, shifts = 0, i;
+
+    if (!divide && isimmed (x) && !isimmed (y))
+    {
+	// constants go second
+	x = statement[6], y = statement[4], getx = getindex2, gety = getindex1;
+	fpx = fp3, fpy = fp2, idxx = index & 4, idxy = index & 2, indx = indirectflag2, indy = indirectflag1;
+    }
+
+    // y as a constant 8.8 value, when it is one
+    if (fpy == 12)
+	yvalue = decimalvalue (y, 1);
+    else if (fpy == 0 && isimmed (y) && (y[0] == '$' || y[0] == '%' || (y[0] >= '0' && y[0] <= '9')))
+	yvalue = (strictatoi (y) & 255) << 8;
+    if (divide && yvalue == 0)
+	prerror ("division by zero");
+
+    if (yvalue > 0 && !(yvalue & 255) && !((yvalue >> 8) & ((yvalue >> 8) - 1)))
+    {
+	// times or divided by a power of two: shifts. the value is in A (hi) and temp1 (lo)
+	for (i = yvalue >> 8; i > 1; i >>= 1)
+	    shifts++;
+	if (!strcmp (x, "Areg"))
+	{
+	    printf ("  ldy #0\n");
+	    printf ("  sty temp1\n");
+	}
+	else
+	{
+	    fixedoperand ("lda", x, fpx, 0, 0, NULL, 0);
+	    printf ("  sta temp1\n");
+	    fixedoperand ("lda", x, fpx, 1, idxx, getx, indx);
+	}
+	for (i = 0; i < shifts; i++)
+	{
+	    if (!divide)
+	    {
+		printf ("  asl temp1\n");
+		printf ("  rol\n");
+	    }
+	    else
+	    {
+		if (fpx)
+		    printf ("  cmp #$80\n");	// an 8.8 value keeps its sign
+		else
+		    printf ("  clc\n");
+		printf ("  ror\n");
+		printf ("  ror temp1\n");
+	    }
+	}
+	if (fp1 == 8)
+	{
+	    printf ("  ldx temp1\n");
+	    printf ("  stx ");
+	    printfrac (statement[2]);
+	}
+	return 1;
+    }
+
+    if (!divide && fpx == 0 && yvalue > 0 && yvalue < 256 && strcmp (x, "stackpull"))
+    {
+	// a byte times a fraction: the 16-bit product of the byte and the fraction's 8 bits
+	if (strcmp (x, "Areg"))
+	    fixedoperand ("lda", x, fpx, 1, idxx, getx, indx);
+	printf ("  ldy #%d\n", yvalue);
+	printf ("  jsr mul16\n");
+	printf (".calledfunction_mul16 = 1\n");
+	if (fp1 == 8)
+	{
+	    printf ("  sta ");
+	    printfrac (statement[2]);
+	}
+	printf ("  lda temp1\n");
+	return 1;
+    }
+
+    fixedload16 (x, fpx, idxx, getx, indx, "temp1", "temp2");
+    fixedload16 (y, fpy, idxy, gety, indy, "temp3", "temp4");
+    // 8.8 variables and negative decimals are signed. bytes aren't
+    printf ("  ldy #$%02x\n", ((fpx == 8 || (fpx == 12 && x[0] == '-')) ? 0x80 : 0) |
+	    ((fpy == 8 || (fpy == 12 && y[0] == '-')) ? 0x40 : 0));
+    printf ("  jsr %s\n", divide ? "fdiv88" : "fmul88");
+    printf (".calledfunction_%s = 1\n", divide ? "fdiv88" : "fmul88");
+    printf (".calledfunction_fsign88 = 1\n");
+    if (fp1 == 8)
+    {
+	printf ("  stx ");
+	printfrac (statement[2]);
+    }
+    return 1;
+}
+
+int fixedmath (char **statement, int index, char *getindex1, int indirectflag1, char *getindex2, int indirectflag2,
+	       int *zerofrac)
+{
+    // emits a let with 8.8 values, leaving the result's whole part in A for let to store; an
+    // 8.8 target's fraction is stored here. returns 0 for statements the byte code handles,
+    // with *zerofrac set when that code's result goes to an 8.8 target (fraction 0).
+    char *op = statement[5];
+    int fp1, fp2, fp3;
+
+    *zerofrac = 0;
+    if ((op[0] == '\0') || (op[0] == ':') || (op[0] == '('))
+	return 0;
+    // an array element is a byte, even of an 8.8 name (programs reach the fractions that way)
+    fp1 = (index & 1) ? 0 : isfixpoint (statement[2]);
+    fp2 = (index & 2) ? 0 : isfixpoint (statement[4]);
+    fp3 = (index & 4) ? 0 : isfixpoint (statement[6]);
+    if ((fp1 == 4) || (fp2 == 4) || (fp3 == 4))
+    {
+	if (((op[0] == '*') || (op[0] == '/')) && ((fp1 | fp2 | fp3) & 8))
+	    prerror ("4.4 fixed point values can't be multiplied or divided with 8.8 values or decimals");
+	return 0;
+    }
+    if (!((fp1 | fp2 | fp3) & 8))
+	return 0;		// all bytes
+
+    if ((op[0] == '+') || (op[0] == '-'))
+	return fixedaddsub (statement, fp1, fp2, fp3, index, getindex1, indirectflag1, getindex2, indirectflag2);
+    if (((op[0] == '*') || (op[0] == '/')) && ((fp2 | fp3) & 8))
+    {
+	if (op[1] == op[0])
+	    prerror ("%s is for whole numbers. use %c with 8.8 values and decimals", op, op[0]);
+	return fixedmuldiv (statement, fp1, fp2, fp3, index, getindex1, indirectflag1, getindex2, indirectflag2);
+    }
+    // byte math into an 8.8 target, or another operator: 8.8 values give their whole part
+    if (fp1 == 8)
+	*zerofrac = 1;
+    return 0;
+}
+
 void let (char **cstatement)
 {
     int i, j = 0, bit = 0, k;
@@ -10357,6 +10621,7 @@ void let (char **cstatement)
     int fixpoint1;
     int fixpoint2;
     int fixpoint3 = 0;
+    int fixedhandled = 0, zerofrac = 0;
     char **deallocstatement;
     char **rpn_statement;	// expression in rpn
     char rpn_stack[STATEMENTCOUNT][SIZEOFSTATEMENT];	// prolly doesn't need to be this big
@@ -10386,6 +10651,18 @@ void let (char **cstatement)
     {
 	shiftdata (statement, 4);
 	statement[4][0] = '0';
+    }
+
+    // a minus sign after an operator belongs to the number that follows (a = b * -2)
+    for (i = 5; (i < STATEMENTCOUNT - 2) && statement[i + 1][0] && (statement[i][0] != ':'); i++)
+    {
+	if ((statement[i][0] == '-') && (statement[i][1] == '\0') && isoperator (statement[i - 1][0]) &&
+	    (statement[i - 1][0] != ')') && ((statement[i + 1][0] == '.') || isdigit (statement[i + 1][0])))
+	{
+	    strcat (statement[i], statement[i + 1]);
+	    for (j = i + 1; j < STATEMENTCOUNT - 1; j++)
+		strcpy (statement[j], statement[j + 1]);
+	}
     }
 
 
@@ -10430,7 +10707,7 @@ void let (char **cstatement)
 		continue;
 
 	    strcpy (tempstatement1, statement[k]);
-	    if (!isoperator (tempstatement1[0]))
+	    if (!isoperatortoken (tempstatement1))
 	    {
 		strcpy (rpn_statement[numrpn++], tempstatement1);
 	    }
@@ -10468,7 +10745,7 @@ void let (char **cstatement)
 	    for (i = 0; i < 10; ++i)
 		for (k = 0; k < SIZEOFSTATEMENT; ++k)
 		    atomic_statement[i][k] = '\0';
-	    if (isoperator (rpn_statement[sp][0]))
+	    if (isoperatortoken (rpn_statement[sp]))
 	    {
 		// operator: need stack pull as 2nd arg
 		// Areg=Areg (op) stackpull
@@ -10479,7 +10756,7 @@ void let (char **cstatement)
 		strcpy (atomic_statement[6], "stackpull");
 		let (atomic_statement);
 	    }
-	    else if (isoperator (rpn_statement[sp + 1][0]))
+	    else if (isoperatortoken (rpn_statement[sp + 1]))
 	    {
 		// val,operator: Areg=Areg (op) val
 		strcpy (atomic_statement[2], "Areg");
@@ -10489,7 +10766,7 @@ void let (char **cstatement)
 		strcpy (atomic_statement[5], rpn_statement[sp++]);
 		let (atomic_statement);
 	    }
-	    else if (isoperator (rpn_statement[sp + 2][0]))
+	    else if (isoperatortoken (rpn_statement[sp + 2]))
 	    {
 		// val,val,operator: stackpush, then Areg=val1 (op) val2
 		if (sp)
@@ -10817,14 +11094,15 @@ void let (char **cstatement)
                 fixpoint2 = isfixpoint (statement[4]);
         }
 
-	if (!Aregmatch)		// do we already have the correct value in A?
+	fixedhandled = fixedmath (statement, index, getindex1, indirectflag1, getindex2, indirectflag2, &zerofrac);
+	if (fixedhandled)
+	    strcpy (Areg, "invalid");
+	else if (!Aregmatch)	// do we already have the correct value in A?
 	{
 	    if (index & 2)
 		loadindex (&getindex1[0], indirectflag1);
 
-	    // if 8.8=8.8+8.8: this LDA will be superfluous - fix this at some point
-
-	    if (((!fixpoint1 && !fixpoint2) || (!fixpoint1 && fixpoint2 == 8)) && statement[5][0] != '(')
+	    if (((!fixpoint1 && !fixpoint2) || (!fixpoint1 && fixpoint2 == 8) || zerofrac) && statement[5][0] != '(')
 	    {
 		if (strncmp (statement[4], "Areg\n", 4))
 		{
@@ -10835,12 +11113,14 @@ void let (char **cstatement)
 	    strcpy (Areg, Aregcopy);
 	}
     }
-    if ((statement[5][0] != '\0') && (statement[5][0] != ':'))
+    if (fixedhandled)
+	;			// fixedmath did it
+    else if ((statement[5][0] != '\0') && (statement[5][0] != ':'))
     {				// An operator was found
 	fixpoint3 = isfixpoint (statement[6]);
 	if ((statement[5][0] != '+') && (statement[5][0] != '-') && (statement[5][0] != '(') &&
 	    (isdecimal (statement[4]) || isdecimal (statement[6])))
-	    prerror ("decimal values can only be added or subtracted, not used with %s", statement[5]);
+	    prerror ("decimal values can only be used with +, -, * and /, not with %s", statement[5]);
 	strcpy (Areg, "invalid");
 	if (index & 4)
 	    loadindex (&getindex2[0], indirectflag2);
@@ -11139,6 +11419,12 @@ void let (char **cstatement)
 	    else
 		printf ("  lda #%d\n", (int) (atof (statement[4]) * 16));
 	}
+	else if ((fixpoint1 == 8) && (fixpoint2 == 0) && !strcmp (statement[4], "Areg"))
+	{			// the result of a longer expression, already in A
+	    printf ("  ldy #0\n");
+	    printf ("  sty ");
+	    printfrac (statement[2]);
+	}
 	else if ((fixpoint1 == 8) && (fixpoint2 == 0))
 	{			// should handle 8.8=number w/o point or int var
 	    printf ("  lda #0\n");
@@ -11148,6 +11434,12 @@ void let (char **cstatement)
 	    printimmed (statement[4]);
 	    printf ("%s\n", statement[4]);
 	}
+    }
+    if (zerofrac)
+    {				// byte math into an 8.8 target
+	printf ("  ldy #0\n");
+	printf ("  sty ");
+	printfrac (statement[2]);
     }
     if (index & 1)
 	loadindex (&getindex0[0], indirectflag0);

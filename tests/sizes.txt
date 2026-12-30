@@ -245,6 +245,30 @@ lang/div16_pow2_remainder [O]	7800basic reserved area	2554
 lang/div16_pow2_remainder [O]	display objects per zone	31
 lang/div16_pow2_remainder [O]	main area	28614
 lang/div16_pow2_remainder [O]	stack depth (nested subroutines)	30
+lang/fixed_addsub	7800basic reserved area	2378
+lang/fixed_addsub	display objects per zone	31
+lang/fixed_addsub	main area	28120
+lang/fixed_addsub	stack depth (nested subroutines)	30
+lang/fixed_addsub [O]	7800basic reserved area	2378
+lang/fixed_addsub [O]	display objects per zone	31
+lang/fixed_addsub [O]	main area	28123
+lang/fixed_addsub [O]	stack depth (nested subroutines)	30
+lang/fixed_bounce	7800basic reserved area	2527
+lang/fixed_bounce	display objects per zone	31
+lang/fixed_bounce	main area	28619
+lang/fixed_bounce	stack depth (nested subroutines)	30
+lang/fixed_bounce [O]	7800basic reserved area	2527
+lang/fixed_bounce [O]	display objects per zone	31
+lang/fixed_bounce [O]	main area	28619
+lang/fixed_bounce [O]	stack depth (nested subroutines)	30
+lang/fixed_muldiv	7800basic reserved area	2289
+lang/fixed_muldiv	display objects per zone	31
+lang/fixed_muldiv	main area	20876
+lang/fixed_muldiv	stack depth (nested subroutines)	30
+lang/fixed_muldiv [O]	7800basic reserved area	2289
+lang/fixed_muldiv [O]	display objects per zone	31
+lang/fixed_muldiv [O]	main area	20900
+lang/fixed_muldiv [O]	stack depth (nested subroutines)	30
 lang/fixedpoint	7800basic reserved area	2554
 lang/fixedpoint	display objects per zone	31
 lang/fixedpoint	main area	28495
