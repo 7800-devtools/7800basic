@@ -1201,6 +1201,10 @@ Tells 7800basic to change the amount of time reading the trakball driver. The de
 
 Tells 7800basic to apply a boost to values, when the driving wheel controller is turned quickly.
 
+### set controllerlimits [on|off]
+
+Keeps the mouse, trakball and driving control positions between limits you set, instead of letting them wrap around at the edges. See [Controller Limits](#controller-limits).
+
 ### set pokeysupport [on|off|$450|$800|$4000]
 
 This tells 7800basic to enable or disable pokey soundchip support. If “on” is selected, the pokey location will be probed by 7800basic. If you instead specify one of the supported pokey addresses, no autoprobe will be done, and the pokey will be assumed to be present – this is the recommended method of pokey support. There are more details in the *POKEY Sound* section of this guide.
@@ -2127,6 +2131,8 @@ If you wish to use the driving control like a quick-turn paddle controller, inst
 
 The driving wheel is an extremely low-resolution device, with 16 positions per 360 degree rotation. The above settings would make the controller useful for a paddle game.
 
+The driving control position keeps counting as the wheel turns, so it wraps around at the edges of the screen. To stop it at the edges instead, see [Controller Limits](#controller-limits).
+
 Take note that driving controls, paddles, trakball x-axis, and the mouse x-axis all use the same variables for position, and the buttons can all be read using the regular joystick joy0fire method. This makes is easy to support multiple devices in your game code.
 
 ## Paddle Controls
@@ -2227,6 +2233,32 @@ You can also change the resolution of the device to suit your game requirements 
 ```
 
 Take note that driving controls, paddles, trakball x-axis, and the mouse x-axis all use the same variables for position, and the buttons can all be read using the regular joystick joy0fire method. This makes is easy to support multiple devices in your game code.
+
+## Controller Limits
+
+Mice, trakballs and driving controls report how far they've moved, as a running total in the position variables. If the player keeps moving in one direction, the position wraps around from 255 to 0 (or from 0 to 255), and the player's object jumps to the other side of the screen. Without a limit, the player also has to undo all of that extra movement before the object moves back.
+
+To stop the position at the edges instead, turn on controller limits and set the range for each axis you use:
+
+```basic
+   set controllerlimits on
+   changecontrol 0 trakball
+   port0xmin = 16
+   port0xmax = 144
+```
+
+The position then stays at the limit for as long as the player keeps pushing past it, and moves back as soon as they turn back. The limits are variables, so you can change them while the game runs, for example when the player's object gets wider.
+
+| Port | x | y |
+|---|---|---|
+| 0 | port0xmin, port0xmax | port0ymin, port0ymax |
+| 1 | port1xmin, port1xmax | port1ymin, port1ymax |
+
+The minimums start at 0 and the maximums at 255, so turning the limits on stops the wrap even before you set them. The position variables can still be set directly, to put the player's object in place.
+
+With drivingboost on, reaching a limit also stops the wheel's built-in momentum, so turning back moves the position straight away. Paddles don't need limits, because they report where the knob is.
+
+Controller limits use 8 bytes of memory and a little cpu time each frame. They assume a control moves less than 128 in one frame.
 
 ## Keypad Controls
 

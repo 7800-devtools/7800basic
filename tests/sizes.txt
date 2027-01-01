@@ -25,6 +25,22 @@ input/buttons_twobutton [O]	7800basic reserved area	2554
 input/buttons_twobutton [O]	display objects per zone	31
 input/buttons_twobutton [O]	main area	28544
 input/buttons_twobutton [O]	stack depth (nested subroutines)	30
+input/driving_boost	7800basic reserved area	1853
+input/driving_boost	display objects per zone	31
+input/driving_boost	main area	28511
+input/driving_boost	stack depth (nested subroutines)	29
+input/driving_boost [O]	7800basic reserved area	1853
+input/driving_boost [O]	display objects per zone	31
+input/driving_boost [O]	main area	28511
+input/driving_boost [O]	stack depth (nested subroutines)	29
+input/driving_limits	7800basic reserved area	2107
+input/driving_limits	display objects per zone	31
+input/driving_limits	main area	28539
+input/driving_limits	stack depth (nested subroutines)	25
+input/driving_limits [O]	7800basic reserved area	2107
+input/driving_limits [O]	display objects per zone	31
+input/driving_limits [O]	main area	28539
+input/driving_limits [O]	stack depth (nested subroutines)	25
 input/joystick_dirs	7800basic reserved area	2554
 input/joystick_dirs	display objects per zone	31
 input/joystick_dirs	main area	28484
@@ -33,6 +49,22 @@ input/joystick_dirs [O]	7800basic reserved area	2554
 input/joystick_dirs [O]	display objects per zone	31
 input/joystick_dirs [O]	main area	28484
 input/joystick_dirs [O]	stack depth (nested subroutines)	30
+input/mouse_limits	7800basic reserved area	1764
+input/mouse_limits	display objects per zone	31
+input/mouse_limits	main area	28503
+input/mouse_limits	stack depth (nested subroutines)	25
+input/mouse_limits [O]	7800basic reserved area	1764
+input/mouse_limits [O]	display objects per zone	31
+input/mouse_limits [O]	main area	28503
+input/mouse_limits [O]	stack depth (nested subroutines)	25
+input/paddle	7800basic reserved area	2288
+input/paddle	display objects per zone	31
+input/paddle	main area	28442
+input/paddle	stack depth (nested subroutines)	30
+input/paddle [O]	7800basic reserved area	2288
+input/paddle [O]	display objects per zone	31
+input/paddle [O]	main area	28442
+input/paddle [O]	stack depth (nested subroutines)	30
 input/switches	7800basic reserved area	2554
 input/switches	display objects per zone	31
 input/switches	main area	28572
@@ -41,6 +73,22 @@ input/switches [O]	7800basic reserved area	2554
 input/switches [O]	display objects per zone	31
 input/switches [O]	main area	28572
 input/switches [O]	stack depth (nested subroutines)	30
+input/trakball	7800basic reserved area	2217
+input/trakball	display objects per zone	31
+input/trakball	main area	28487
+input/trakball	stack depth (nested subroutines)	29
+input/trakball [O]	7800basic reserved area	2217
+input/trakball [O]	display objects per zone	31
+input/trakball [O]	main area	28487
+input/trakball [O]	stack depth (nested subroutines)	29
+input/trakball_limits	7800basic reserved area	2164
+input/trakball_limits	display objects per zone	31
+input/trakball_limits	main area	28476
+input/trakball_limits	stack depth (nested subroutines)	25
+input/trakball_limits [O]	7800basic reserved area	2164
+input/trakball_limits [O]	display objects per zone	31
+input/trakball_limits [O]	main area	28476
+input/trakball_limits [O]	stack depth (nested subroutines)	25
 lang/add_sub	7800basic reserved area	2554
 lang/add_sub	display objects per zone	31
 lang/add_sub	main area	28519
@@ -677,7 +725,7 @@ samples/mega7800controllers [O]	GFX block #0	0
 samples/mega7800controllers [O]	display objects per zone	15
 samples/mega7800controllers [O]	main area	23424
 samples/mega7800controllers [O]	stack depth (nested subroutines)	30
-samples/mousedemo [O]	7800basic reserved area	2007
+samples/mousedemo [O]	7800basic reserved area	1985
 samples/mousedemo [O]	GFX block #0	0
 samples/mousedemo [O]	GFX block #1	2032
 samples/mousedemo [O]	display objects per zone	15
@@ -733,7 +781,7 @@ samples/rmtromdemo [O]	display objects per zone	15
 samples/rmtromdemo [O]	main area	7583
 samples/rmtromdemo [O]	rmtplayer RAM used	172
 samples/rmtromdemo [O]	stack depth (nested subroutines)	21
-samples/rotationalcontrols [O]	7800basic reserved area	1971
+samples/rotationalcontrols [O]	7800basic reserved area	1968
 samples/rotationalcontrols [O]	GFX block #0	0
 samples/rotationalcontrols [O]	GFX block #1	2032
 samples/rotationalcontrols [O]	display objects per zone	15

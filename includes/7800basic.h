@@ -452,6 +452,19 @@ port1resolution DS 1
 port0control DS 1
 port1control DS 1
 
+ ifconst CONTROLLERLIMITS
+ ; set controllerlimits on: the range of each mouse/trakball/driving position.
+ ; in the same order as the positions (paddleposition0, 2, 1, 3): x0 x1 y0 y1
+port0xmin DS 1
+port1xmin DS 1
+port0ymin DS 1
+port1ymin DS 1
+port0xmax DS 1
+port1xmax DS 1
+port0ymax DS 1
+port1ymax DS 1
+ endif
+
  ; port#control values...
  ;      1 = proline
  ;      2 = lightgun

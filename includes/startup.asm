@@ -87,6 +87,14 @@ pndetecispal
      sta port0control
      sta port1control
 
+     ifconst CONTROLLERLIMITS
+         lda #$FF ; the minimums start at 0, from the memory clear
+         sta port0xmax
+         sta port1xmax
+         sta port0ymax
+         sta port1ymax
+     endif
+
      ;Setup port A to read mode
      ;lda #$00
      ;sta SWCHA

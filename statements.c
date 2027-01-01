@@ -12593,6 +12593,14 @@ void set (char **statement)
 	    strcpy (redefined_variables[numredefvars++], "DRIVINGBOOST = 1");
 	}
     }
+    else if (!strncasecmp (statement[2], "controllerlimits", 16))
+    {
+	assertminimumargs (statement, "set controllerlimits", 1);
+	if (!strncasecmp (statement[3], "on", 2))
+	{
+	    strcpy (redefined_variables[numredefvars++], "CONTROLLERLIMITS = 1");
+	}
+    }
     else if (!strncasecmp (statement[2], "backupstyle", 11))
     {
 	assertminimumargs (statement, "set backupstyle", 1);

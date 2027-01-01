@@ -26,7 +26,7 @@ How they're called:
 
 ## std_routines.asm
 
-[clearscreen](#clearscreen), [restorescreen](#restorescreen), [savescreen](#savescreen), [drawscreen](#drawscreen), [pauseroutine](#pauseroutine), [drawwait](#drawwait), [mutetia](#mutetia), [schedulesfx](#schedulesfx), [plotsprite](#plotsprite), [lockzonex](#lockzonex), [unlockzonex](#unlockzonex), [plotcharloop](#plotcharloop), [plotcharacters](#plotcharacters), [plotvalue](#plotvalue), [plotvalueextra](#plotvalueextra), [boxcollision](#boxcollision), [randomize](#randomize), [converttobcd](#converttobcd), [mul8](#mul8), [div8](#div8), [mul16](#mul16), [div16](#div16), [fsign88](#fsign88), [fsign88_out](#fsign88_out), [fmul88](#fmul88), [fdiv88](#fdiv88), [BS_jsr](#bs_jsr), [BS_return](#bs_return), [checkselectswitch](#checkselectswitch), [checkresetswitch](#checkresetswitch), [adjustvisible](#adjustvisible), [flipdisplaybuffer](#flipdisplaybuffer), [quickbufferflip](#quickbufferflip), [doublebufferoff](#doublebufferoff), [setportforinput](#setportforinput), [setonebuttonmode](#setonebuttonmode), [settwobuttonmode](#settwobuttonmode), [removedmaholes](#removedmaholes), [createdmaholes](#createdmaholes)
+[clearscreen](#clearscreen), [restorescreen](#restorescreen), [savescreen](#savescreen), [drawscreen](#drawscreen), [pauseroutine](#pauseroutine), [drawwait](#drawwait), [mutetia](#mutetia), [schedulesfx](#schedulesfx), [plotsprite](#plotsprite), [lockzonex](#lockzonex), [unlockzonex](#unlockzonex), [plotcharloop](#plotcharloop), [plotcharacters](#plotcharacters), [plotvalue](#plotvalue), [plotvalueextra](#plotvalueextra), [boxcollision](#boxcollision), [randomize](#randomize), [converttobcd](#converttobcd), [mul8](#mul8), [div8](#div8), [mul16](#mul16), [div16](#div16), [fsign88](#fsign88), [fsign88_out](#fsign88_out), [fmul88](#fmul88), [fdiv88](#fdiv88), [BS_jsr](#bs_jsr), [BS_return](#bs_return), [checkselectswitch](#checkselectswitch), [checkresetswitch](#checkresetswitch), [adjustvisible](#adjustvisible), [flipdisplaybuffer](#flipdisplaybuffer), [quickbufferflip](#quickbufferflip), [doublebufferoff](#doublebufferoff), [controllerlimit](#controllerlimit), [setportforinput](#setportforinput), [setonebuttonmode](#setonebuttonmode), [settwobuttonmode](#settwobuttonmode), [removedmaholes](#removedmaholes), [createdmaholes](#createdmaholes)
 
 ### clearscreen
 
@@ -344,6 +344,17 @@ Leave double buffering, back to a single display list buffer.
 - **changes:** as flipdisplaybuffer
 - **needs:** DOUBLEBUFFER
 
+### controllerlimit
+
+Move a mouse, trakball or driving position, held to its limits.
+
+- **basic:** set controllerlimits on, with changecontrol stmouse/amigamouse/trakball/driving
+- **in:** A = the signed move (-128 to 127), X = 0 port 0 x, 1 port 1 x, 2 port 0 y, 3 port 1 y
+- **out:** paddleposition0+X (mousex0 mousex1 mousey0 mousey1) moved and held to port0xmin+X..port0xmax+X; C set when it was held at a limit
+- **changes:** A
+- **needs:** CONTROLLERLIMITS
+- **notes:** a move past 255 or 0 is caught from the carry, so the position never wraps
+
 ### setportforinput
 
 Make a controller port's lines inputs.
@@ -535,6 +546,7 @@ use the option or statement in its basic part rather than defining the flag by h
 | `CHANGEDMAHOLES` | `changedmaholes` |
 | `CHECKOVERWRITE` | `lockzone`, `set zoneprotection on`, `unlockzone` |
 | `collisionwrap` | `set collisionwrap on` |
+| `CONTROLLERLIMITS` | `set controllerlimits on` |
 | `CRASHDUMP` | `set crashdump` |
 | `DEBUGCOLOR` | `set debug color` |
 | `DEBUGFRAMES` | `set debug frames` |

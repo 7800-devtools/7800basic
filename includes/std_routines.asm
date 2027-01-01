@@ -2919,6 +2919,7 @@ mousetableselect         = inttemp2
 mousexdelta         = inttemp3
 mouseydelta         = inttemp4
 lastSWCHA         = inttemp6
+drivingmomentum         = inttemp5
 
          ; 0000YyXx st mouse
          ; 0000xyXY amiga mouse
@@ -2945,6 +2946,10 @@ skipamigabitsfix0
              lda mousey0
              stx mousey0
              sta mousex0
+             ifnconst MOUSEXONLY
+                 lda mousecodey0 ; the y decoding overwrites the momentum
+                 sta drivingmomentum
+             endif
 skipdriving0setup
          endif ; DRIVINGBOOST
 
@@ -3027,14 +3032,24 @@ mouse0loopcondition
              lda mousexdelta
              cmp #$80
              ror ; do a signed divide by 2.
-             clc
-             adc mousex0
-             sta mousex0
+             ifconst CONTROLLERLIMITS
+                 ldx #0 ; port 0 x
+                 jsr controllerlimit
+             else
+                 clc
+                 adc mousex0
+                 sta mousex0
+             endif
              ifnconst MOUSEXONLY
                  lda mouseydelta
-                 clc
-                 adc mousey0
-                 sta mousey0
+                 ifconst CONTROLLERLIMITS
+                     ldx #2 ; port 0 y
+                     jsr controllerlimit
+                 else
+                     clc
+                     adc mousey0
+                     sta mousey0
+                 endif
              endif
              ; at half resolution we just exit after updating x and y
              jmp LLRET0
@@ -3042,6 +3057,16 @@ mouse0halveddone
          endif ; PRECISIONMOUSING
 
          ifnconst MOUSEXONLY
+             ifconst DRIVINGBOOST
+                 cpx #6
+                 bne mousey0update
+                 ; a driving wheel has no y, and mousey0 holds its trailing x. The y
+                 ; decoding in the loop above used mousecodey0, the wheel's momentum.
+                 lda drivingmomentum
+                 sta mousecodey0
+                 bcs mousey0done ; C is set from the cpx
+mousey0update
+             endif ; DRIVINGBOOST
              asl mouseydelta ; *2 because Y resolution is finer
              ldy port0resolution
              dey
@@ -3051,9 +3076,18 @@ mousey0resolutionfix
              adc mouseydelta 
              dey
              bpl mousey0resolutionfix
-             clc
-             adc mousey0
-             sta mousey0
+             ifconst CONTROLLERLIMITS
+                 ldx #2 ; port 0 y
+                 jsr controllerlimit
+                 ifconst DRIVINGBOOST
+                     ldx port0control
+                 endif
+             else
+                 clc
+                 adc mousey0
+                 sta mousey0
+             endif
+mousey0done
          endif ; MOUSEXONLY
 
          ldy port0resolution
@@ -3065,25 +3099,49 @@ mousex0resolutionfix
          dey
          bpl mousex0resolutionfix
          ifnconst DRIVINGBOOST
-             clc
-             adc mousex0
-             sta mousex0
+             ifconst CONTROLLERLIMITS
+                 ldx #0 ; port 0 x
+                 jsr controllerlimit
+             else
+                 clc
+                 adc mousex0
+                 sta mousex0
+             endif
          else
              cpx #6
              beq carryonmouse0boost
-             clc
-             adc mousex0
-             sta mousex0
+             ifconst CONTROLLERLIMITS
+                 ldx #0 ; port 0 x
+                 jsr controllerlimit
+             else
+                 clc
+                 adc mousex0
+                 sta mousex0
+             endif
              jmp LLRET0
 carryonmouse0boost
              sta mousexdelta
              clc
              adc mousecodey0
              sta mousecodey0
-             clc
-             adc mousex0 
-             tay ; save the target X
-             adc mousey0 ; average in the smoothly-trailing X
+             ifconst CONTROLLERLIMITS
+                 ; move the target X by the momentum, held to the limits
+                 ldx #0 ; port 0 x
+                 jsr controllerlimit
+                 bcc skipdrivinglimit0
+                 lda #0
+                 sta mousecodey0 ; at a limit: drop the momentum, so turning back moves at once
+skipdrivinglimit0
+                 lda mousex0
+                 tay ; save the target X
+                 cmp mousey0 ; round toward the target, so the trailing X reaches a limit
+                 adc mousey0 ; average in the smoothly-trailing X
+             else
+                 clc
+                 adc mousex0 
+                 tay ; save the target X
+                 adc mousey0 ; average in the smoothly-trailing X
+             endif
              ror 
              sta mousex0 ; mousex0 now has the smoothly trailing X
              sty mousey0 ; and mousey0 has the the target X
@@ -3150,6 +3208,7 @@ mousetableselect         = inttemp2
 mousexdelta         = inttemp3
 mouseydelta         = inttemp4
 lastSWCHA         = inttemp6
+drivingmomentum         = inttemp5
 
          ; 0000YyXx st mouse
          ; 0000xyXY amiga mouse
@@ -3176,6 +3235,10 @@ skipamigabitsfix1
              lda mousey1
              stx mousey1
              sta mousex1
+             ifnconst MOUSEXONLY
+                 lda mousecodey1 ; the y decoding overwrites the momentum
+                 sta drivingmomentum
+             endif
 skipdriving1setup
          endif ; DRIVINGBOOST
 
@@ -3255,14 +3318,24 @@ mouse1loopcondition
              lda mousexdelta
              cmp #$80
              ror ; do a signed divide by 2.
-             clc
-             adc mousex1
-             sta mousex1
+             ifconst CONTROLLERLIMITS
+                 ldx #1 ; port 1 x
+                 jsr controllerlimit
+             else
+                 clc
+                 adc mousex1
+                 sta mousex1
+             endif
              ifnconst MOUSEXONLY
                  lda mouseydelta
-                 clc
-                 adc mousey1
-                 sta mousey1
+                 ifconst CONTROLLERLIMITS
+                     ldx #3 ; port 1 y
+                     jsr controllerlimit
+                 else
+                     clc
+                     adc mousey1
+                     sta mousey1
+                 endif
              endif
              ; at half resolution we just exit after updating x and y
              jmp LLRET1
@@ -3270,6 +3343,16 @@ mouse1halveddone
          endif ; PRECISIONMOUSING
 
          ifnconst MOUSEXONLY
+             ifconst DRIVINGBOOST
+                 cpx #6
+                 bne mousey1update
+                 ; a driving wheel has no y, and mousey1 holds its trailing x. The y
+                 ; decoding in the loop above used mousecodey1, the wheel's momentum.
+                 lda drivingmomentum
+                 sta mousecodey1
+                 bcs mousey1done ; C is set from the cpx
+mousey1update
+             endif ; DRIVINGBOOST
              asl mouseydelta ; *2 because Y resolution is finer
              ldy port1resolution
              dey
@@ -3279,9 +3362,18 @@ mousey1resolutionfix
              adc mouseydelta 
              dey
              bpl mousey1resolutionfix
-             clc
-             adc mousey1
-             sta mousey1
+             ifconst CONTROLLERLIMITS
+                 ldx #3 ; port 1 y
+                 jsr controllerlimit
+                 ifconst DRIVINGBOOST
+                     ldx port1control
+                 endif
+             else
+                 clc
+                 adc mousey1
+                 sta mousey1
+             endif
+mousey1done
          endif ; MOUSEXONLY
 
          ldy port1resolution
@@ -3293,25 +3385,49 @@ mousex1resolutionfix
          dey
          bpl mousex1resolutionfix
          ifnconst DRIVINGBOOST
-             clc
-             adc mousex1
-             sta mousex1
+             ifconst CONTROLLERLIMITS
+                 ldx #1 ; port 1 x
+                 jsr controllerlimit
+             else
+                 clc
+                 adc mousex1
+                 sta mousex1
+             endif
          else
              cpx #6
              beq carryonmouse1boost
-             clc
-             adc mousex1
-             sta mousex1
+             ifconst CONTROLLERLIMITS
+                 ldx #1 ; port 1 x
+                 jsr controllerlimit
+             else
+                 clc
+                 adc mousex1
+                 sta mousex1
+             endif
              jmp LLRET1
 carryonmouse1boost
              sta mousexdelta
              clc
              adc mousecodey1
              sta mousecodey1
-             clc
-             adc mousex1
-             tay ; save the target X
-             adc mousey1 ; average in the smoothly-trailing X
+             ifconst CONTROLLERLIMITS
+                 ; move the target X by the momentum, held to the limits
+                 ldx #1 ; port 1 x
+                 jsr controllerlimit
+                 bcc skipdrivinglimit1
+                 lda #0
+                 sta mousecodey1 ; at a limit: drop the momentum, so turning back moves at once
+skipdrivinglimit1
+                 lda mousex1
+                 tay ; save the target X
+                 cmp mousey1 ; round toward the target, so the trailing X reaches a limit
+                 adc mousey1 ; average in the smoothly-trailing X
+             else
+                 clc
+                 adc mousex1
+                 tay ; save the target X
+                 adc mousey1 ; average in the smoothly-trailing X
+             endif
              ror 
              sta mousex1 ; mousex0 now has the smoothly trailing X
              sty mousey1 ; and mousey0 has the the target X
@@ -3343,11 +3459,11 @@ drivingboostreductioncheck1
 driving1fix
              lax mousecodey1
              cmp #$80
-             bcs driving0skipnegate1
+             bcs driving1skipnegate1
              eor #$FF
              adc #1 
              sta mousecodey1
-driving0skipnegate1
+driving1skipnegate1
              cmp #$80
              ror
              cmp #$80
@@ -3430,27 +3546,53 @@ trakball0movementYdone
          lda #0
          cpx #0
          beq trakball0skipXadjust
+         bmi trakball0Xdown
+trakball0Xup
          clc
-trakball0Xloop
          adc port0resolution
          dex
-         bne trakball0Xloop
-         clc
-         adc trakballx0
-         sta trakballx0
+         bne trakball0Xup
+         beq trakball0Xadjust
+trakball0Xdown
+         sec
+         sbc port0resolution
+         inx
+         bne trakball0Xdown
+trakball0Xadjust
+         ifconst CONTROLLERLIMITS
+             ; X is 0: port 0 x
+             jsr controllerlimit
+         else
+             clc
+             adc trakballx0
+             sta trakballx0
+         endif
 trakball0skipXadjust
          ifnconst TRAKXONLY
              lda #0
              cpy #0
              beq trakball0skipYadjust
+             bmi trakball0Ydown
+trakball0Yup
              clc
-trakball0yloop
              adc port0resolution
              dey
-             bne trakball0yloop
-             clc
-             adc trakbally0
-             sta trakbally0
+             bne trakball0Yup
+             beq trakball0Yadjust
+trakball0Ydown
+             sec
+             sbc port0resolution
+             iny
+             bne trakball0Ydown
+trakball0Yadjust
+             ifconst CONTROLLERLIMITS
+                 ldx #2 ; port 0 y
+                 jsr controllerlimit
+             else
+                 clc
+                 adc trakbally0
+                 sta trakbally0
+             endif
 trakball0skipYadjust
          endif ; !TRAKXONLY
 
@@ -3517,27 +3659,53 @@ trakball1movementYdone
          lda #0
          cpx #0
          beq trakball1skipXadjust
+         bmi trakball1Xdown
+trakball1Xup
          clc
-trakball1Xloop
          adc port1resolution
          dex
-         bne trakball1Xloop
-         clc
-         adc trakballx1
-         sta trakballx1
+         bne trakball1Xup
+         beq trakball1Xadjust
+trakball1Xdown
+         sec
+         sbc port1resolution
+         inx
+         bne trakball1Xdown
+trakball1Xadjust
+         ifconst CONTROLLERLIMITS
+             ldx #1 ; port 1 x
+             jsr controllerlimit
+         else
+             clc
+             adc trakballx1
+             sta trakballx1
+         endif
 trakball1skipXadjust
          ifnconst TRAKXONLY
              lda #0
              cpy #0
              beq trakball1skipYadjust
+             bmi trakball1Ydown
+trakball1Yup
              clc
-trakball1yloop
              adc port1resolution
              dey
-             bne trakball1yloop
-             clc
-             adc trakbally1
-             sta trakbally1
+             bne trakball1Yup
+             beq trakball1Yadjust
+trakball1Ydown
+             sec
+             sbc port1resolution
+             iny
+             bne trakball1Ydown
+trakball1Yadjust
+             ifconst CONTROLLERLIMITS
+                 ldx #3 ; port 1 y
+                 jsr controllerlimit
+             else
+                 clc
+                 adc trakbally1
+                 sta trakbally1
+             endif
 trakball1skipYadjust
          endif ; !TRAKXONLY
 
@@ -3545,12 +3713,58 @@ trakball1skipYadjust
      endif
 
 
+     ifconst CONTROLLERLIMITS
+;;; controllerlimit - move a mouse, trakball or driving position, held to its limits
+;;; basic:   set controllerlimits on, with changecontrol stmouse/amigamouse/trakball/driving
+;;; in:      A = the signed move (-128 to 127), X = 0 port 0 x, 1 port 1 x, 2 port 0 y, 3 port 1 y
+;;; out:     paddleposition0+X (mousex0 mousex1 mousey0 mousey1) moved and held to
+;;;          port0xmin+X..port0xmax+X; C set when it was held at a limit
+;;; changes: A
+;;; needs:   CONTROLLERLIMITS
+;;; notes:   a move past 255 or 0 is caught from the carry, so the position never wraps
+controllerlimit
+         cmp #$80
+         bcs controllerlimitdown
+         adc paddleposition0,x ; C is clear from the cmp
+         bcs controllerlimitmax ; went past 255
+         bcc controllerlimitcheck
+controllerlimitdown
+         clc
+         adc paddleposition0,x
+         bcc controllerlimitmin ; went past 0
+controllerlimitcheck
+         cmp port0xmin,x
+         bcc controllerlimitmin
+         cmp port0xmax,x
+         bcc controllerlimitstore
+         bne controllerlimitmax
+         clc ; at the max exactly
+controllerlimitstore
+         sta paddleposition0,x
+         rts
+controllerlimitmin
+         lda port0xmin,x
+         sec
+         sta paddleposition0,x
+         rts
+controllerlimitmax
+         lda port0xmax,x ; C is set
+         sta paddleposition0,x
+         rts
+     endif ; CONTROLLERLIMITS
+
 paddleport0update
      ifconst PADDLE0SUPPORT
          lda #6
          sta VBLANK ; start charging the paddle caps
          lda #0 ; use PADDLE timing
          jsr SETTIM64T ; INTIM is in Y
+         ; a paddle turned fully right is charged before the first check,
+         ; so it never stores a count. Start with the count it should read.
+         sty paddleposition0
+         ifconst TWOPADDLESUPPORT
+             sty paddleposition1
+         endif
 
 paddleport0updateloop
          lda INPT0
@@ -3609,9 +3823,14 @@ paddleport1update
      ifconst PADDLE1SUPPORT
          lda #6
          sta VBLANK ; start charging the paddle caps
-
          lda #0 ; use PADDLE timing
          jsr SETTIM64T ; INTIM is in Y
+         ; a paddle turned fully right is charged before the first check,
+         ; so it never stores a count. Start with the count it should read.
+         sty paddleposition2
+         ifconst TWOPADDLESUPPORT
+             sty paddleposition3
+         endif
 
 paddleport1updateloop
          lda INPT2
